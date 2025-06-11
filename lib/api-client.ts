@@ -1,0 +1,84 @@
+import { ApiResponse, User, Task, CreateTaskData, UpdateTaskData } from '@/types/task';
+
+const API_BASE = '/api';
+
+class ApiClient {
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<ApiResponse<T>> {
+    const url = `${API_BASE}${endpoint}`;
+    const config: RequestInit = {
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+      ...options,
+    };
+
+    try {
+      const response = await fetch(url, config);
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('API Error:', error);
+      return {
+        success: false,
+        error: 'Erreur de connexion au serveur',
+      };
+    }
+  }
+
+  // Auth methods
+  async register(email: string, password: string, name?: string) {
+    return this.request<{ user: User; token: string }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, name }),
+    });
+  }
+
+  async login(email: string, password: string) {
+    return this.request<{ user: User; token: string }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+  }
+
+  async logout() {
+    return this.request('/auth/logout', {
+      method: 'POST',
+    });
+  }
+
+  async getCurrentUser() {
+    return this.request<User>('/auth/me');
+  }
+
+  // Task methods
+  async getTasks(category?: string) {
+    const params = category ? `?category=${category}` : '';
+    return this.request<Task[]>(`/tasks${params}`);
+  }
+
+  async createTask(taskData: CreateTaskData) {
+    return this.request<Task>('/tasks', {
+      method: 'POST',
+      body: JSON.stringify(taskData),
+    });
+  }
+
+  async updateTask(id: string, updates: UpdateTaskData) {
+    return this.request<Task>(`/tasks/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
+  }
+
+  async deleteTask(id: string) {
+    return this.request(`/tasks/${id}`, {
+      method: 'DELETE',
+    });
+  }
+}
+
+export const apiClient = new ApiClient();
