@@ -1,0 +1,386 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/use-auth";
+import { apiClient } from "@/lib/api-client";
+import { Task, CreateTaskData } from "@/types/task";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { TaskDialog } from "@/components/TaskDialog";
+import { TaskCard } from "@/components/TaskCard";
+import {
+  Plus,
+  LogOut,
+  Calendar,
+  Clock,
+  CalendarDays,
+  CalendarRange,
+  Star,
+  User,
+} from "lucide-react";
+import { toast } from "sonner";
+import { showCustomToast } from "@/components/ui/custom-toast";
+
+export default function Dashboard() {
+  const { user, logout, loading: authLoading } = useAuth();
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [filteredTasks, setFilteredTasks] = useState<Task[]>([]);
+  const [activeTab, setActiveTab] = useState("DAILY");
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const router = useRouter();
+
+  const tabsConfig = [
+    {
+      value: "DAILY",
+      label: "Journalier",
+      icon: Clock,
+      color: "text-blue-600",
+    },
+    {
+      value: "WEEKLY",
+      label: "Hebdomadaire",
+      icon: Calendar,
+      color: "text-green-600",
+    },
+    {
+      value: "MONTHLY",
+      label: "Mensuel",
+      icon: CalendarDays,
+      color: "text-purple-600",
+    },
+    {
+      value: "YEARLY",
+      label: "Annuel",
+      icon: CalendarRange,
+      color: "text-orange-600",
+    },
+    { value: "WISH", label: "Souhaits", icon: Star, color: "text-yellow-600" },
+  ];
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push("/auth");
+      return;
+    }
+    if (user) {
+      loadTasks();
+    }
+  }, [user, authLoading, router]);
+
+  useEffect(() => {
+    filterTasks();
+  }, [tasks, activeTab]);
+
+  const loadTasks = async () => {
+    try {
+      const response = await apiClient.getTasks();
+      if (response.success && response.data) {
+        setTasks(response.data);
+      }
+    } catch (error) {
+      console.error("Error loading tasks:", error);
+      toast.error("Erreur lors du chargement des tâches");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filterTasks = () => {
+    const filtered = tasks.filter((task) => task.category === activeTab);
+    setFilteredTasks(filtered);
+  };
+
+  const handleCreateTask = async (taskData: any) => {
+    try {
+      console.log("taskData", taskData);
+
+      const response = await apiClient.createTask({
+        ...taskData,
+        category: activeTab as any,
+        dueDate: new Date(taskData.dueDate).toISOString(),
+      });
+      if (response.success && response.data) {
+        setTasks((prev) => [response.data!, ...prev]);
+        showCustomToast({
+          message: "Tâche créée avec succès!",
+          type: "success",
+        });
+        setDialogOpen(false);
+      } else {
+        showCustomToast({
+          message: response.error || "Erreur lors de la création de la tâche",
+          type: "error",
+        });
+      }
+    } catch (error) {
+      console.error("Error creating task:", error);
+      showCustomToast({
+        message: "Erreur lors de la création de la tâche",
+        type: "error",
+      });
+    }
+  };
+
+  const handleUpdateTask = async (id: string, updates: any) => {
+    try {
+      const response = await apiClient.updateTask(id, {
+        ...updates,
+        dueDate: new Date(updates.dueDate).toISOString(),
+        completed: !!updates.completed,
+      });
+      if (response.success && response.data) {
+        setTasks((prev) =>
+          prev.map((task) => (task.id === id ? response.data! : task))
+        );
+        showCustomToast({
+          message: "Tâche mise à jour avec succès!",
+          type: "success",
+        });
+        setEditingTask(null);
+        setDialogOpen(false);
+      } else {
+        showCustomToast({
+          message:
+            response.error || "Erreur lors de la mise à jour de la tâche",
+          type: "error",
+        });
+      }
+    } catch (error) {
+      console.error("Error updating task:", error);
+      showCustomToast({
+        message: "Erreur lors de la mise à jour de la tâche",
+        type: "error",
+      });
+    }
+  };
+
+  const handleCompleteTask = async (id: string, completed: boolean) => {
+    try {
+      const response = await apiClient.updateTask(id, {
+        completed,
+      });
+      if (response.success && response.data) {
+        setTasks((prev) =>
+          prev.map((task) => (task.id === id ? response.data! : task))
+        );
+        showCustomToast({
+          message: "Tâche mise à jour avec succès!",
+          type: "success",
+        });
+      }
+    } catch (error) {
+      showCustomToast({
+        message: "Erreur lors de la mise à jour de la tâche",
+        type: "error",
+      });
+      console.error("Error updating task:", error);
+    }
+  };
+
+  const handleDeleteTask = async (id: string) => {
+    try {
+      const response = await apiClient.deleteTask(id);
+      if (response.success) {
+        setTasks((prev) => prev.filter((task) => task.id !== id));
+        showCustomToast({
+          message: "Tâche supprimée avec succès!",
+          type: "success",
+        });
+      } else {
+        showCustomToast({
+          message:
+            response.error || "Erreur lors de la suppression de la tâche",
+          type: "error",
+        });
+      }
+    } catch (error) {
+      console.error("Error deleting task:", error);
+      showCustomToast({
+        message: "Erreur lors de la suppression de la tâche",
+        type: "error",
+      });
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await logout();
+      router.push("/");
+    } catch (error) {
+      console.error("Error signing out:", error);
+    }
+  };
+
+  const openEditDialog = (task: Task) => {
+    setEditingTask(task);
+    setDialogOpen(true);
+  };
+
+  const openCreateDialog = () => {
+    setEditingTask(null);
+    setDialogOpen(true);
+  };
+
+  if (authLoading || loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2">
+                <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                  <Clock className="w-5 h-5 text-white" />
+                </div>
+                <h1 className="text-xl font-bold text-gray-900">TaskFlow</h1>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-4">
+              <div className="hidden sm:flex items-center space-x-2 text-sm text-gray-600">
+                <span>Bienvenue,</span>
+                <span className="font-medium">{user.name || user.email}</span>
+              </div>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="relative h-8 w-8 rounded-full"
+                  >
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback className="bg-blue-100 text-blue-600">
+                        <User className="h-4 w-4" />
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <DropdownMenuItem onClick={handleSignOut}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Se déconnecter
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Mes Tâches</h2>
+          <p className="text-gray-600">
+            Organisez vos tâches par catégorie pour une meilleure productivité
+          </p>
+        </div>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6 gap-4">
+            <TabsList className="grid w-full lg:w-auto grid-cols-3 lg:grid-cols-5 gap-1">
+              {tabsConfig.map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <TabsTrigger
+                    key={tab.value}
+                    value={tab.value}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all duration-200"
+                  >
+                    <Icon className={`w-4 h-4 ${tab.color}`} />
+                    <span className="hidden sm:inline">{tab.label}</span>
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+
+            <Button
+              onClick={openCreateDialog}
+              className="bg-blue-600 hover:bg-blue-700 transition-all duration-200 transform hover:scale-105"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Nouvelle tâche
+            </Button>
+          </div>
+
+          {tabsConfig.map((tab) => (
+            <TabsContent key={tab.value} value={tab.value} className="mt-6">
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {filteredTasks.length === 0 ? (
+                  <Card className="col-span-full">
+                    <CardContent className="flex flex-col items-center justify-center py-12">
+                      <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                        <tab.icon className={`w-8 h-8 ${tab.color}`} />
+                      </div>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                        Aucune tâche {tab.label.toLowerCase()}
+                      </h3>
+                      <p className="text-gray-600 text-center mb-4">
+                        Commencez par créer votre première tâche pour cette
+                        catégorie
+                      </p>
+                      <Button
+                        onClick={openCreateDialog}
+                        className="bg-blue-600 hover:bg-blue-700"
+                      >
+                        <Plus className="w-4 h-4 mr-2" />
+                        Créer une tâche
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  filteredTasks.map((task) => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      onEdit={openEditDialog}
+                      onDelete={handleDeleteTask}
+                      onToggleComplete={(id, completed) =>
+                        handleCompleteTask(id, completed)
+                      }
+                    />
+                  ))
+                )}
+              </div>
+            </TabsContent>
+          ))}
+        </Tabs>
+      </main>
+
+      <TaskDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        task={editingTask}
+        category={activeTab as any}
+        onSave={
+          editingTask
+            ? (data) => handleUpdateTask(editingTask.id, data)
+            : handleCreateTask
+        }
+      />
+    </div>
+  );
+}
