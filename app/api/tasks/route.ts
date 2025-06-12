@@ -15,7 +15,15 @@ const createTaskSchema = z.object({
     .optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH"]).default("MEDIUM"),
   category: z.enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY", "WISH"]),
+  type: z.enum(["TODO", "GOAL", "WISH"]).default("TODO"),
   dueDate: z.string().datetime().optional(),
+
+  // Champs spécifiques aux catégories
+  dailyStartTime: z.string().datetime().optional(),
+  dailyEndTime: z.string().datetime().optional(),
+  weeklyDays: z.array(z.number().min(1).max(7)).optional(), // 1 = lundi, 7 = dimanche
+  monthlyWeeks: z.array(z.number().min(1).max(5)).optional(), // semaine 1 à 5
+  yearlyMonths: z.array(z.number().min(1).max(12)).optional(), // mois 1 à 12
 });
 
 // GET - Récupérer toutes les tâches de l'utilisateur
@@ -63,26 +71,56 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { title, description, priority, category, dueDate } =
-      createTaskSchema.parse(body);
+    const {
+      title,
+      description,
+      priority,
+      category,
+      type,
+      dueDate,
+      dailyStartTime,
+      dailyEndTime,
+      weeklyDays,
+      monthlyWeeks,
+      yearlyMonths,
+    } = createTaskSchema.parse(body);
 
-    const task = await prisma.task.create({
-      data: {
-        title,
-        description,
-        priority,
-        category,
-        dueDate: dueDate ? new Date(dueDate) : null,
-        userId: userPayload.userId,
-      },
-    });
+    const data: any = {
+      title,
+      description,
+      priority,
+      category,
+      type,
+      dueDate: dueDate ? new Date(dueDate) : null,
+      userId: userPayload.userId,
+    };
+
+    // Ajout conditionnel des champs selon la catégorie
+    if (category === "DAILY") {
+      data.dailyStartTime = dailyStartTime ? new Date(dailyStartTime) : null;
+      data.dailyEndTime = dailyEndTime ? new Date(dailyEndTime) : null;
+    }
+
+    if (category === "WEEKLY") {
+      data.weeklyDays = weeklyDays ?? [];
+    }
+
+    if (category === "MONTHLY") {
+      data.monthlyWeeks = monthlyWeeks ?? [];
+    }
+
+    if (category === "YEARLY") {
+      data.yearlyMonths = yearlyMonths ?? [];
+    }
+
+    const task = await prisma.task.create({ data });
 
     return successResponse(task, "Tâche créée avec succès");
   } catch (error) {
     if (error instanceof z.ZodError) {
       return errorResponse(error.errors[0].message, 400);
     }
-    console.error("Erreur lors de la création de la tâche:", error);
+    console.log("Erreur lors de la création de la tâche:", error);
     return errorResponse("Erreur interne du serveur", 500);
   }
 }

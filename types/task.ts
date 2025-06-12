@@ -3,19 +3,25 @@ export interface Task {
   title: string;
   description: string | null;
   completed: boolean;
-  priority: 'LOW' | 'MEDIUM' | 'HIGH';
-  category: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' | 'WISH';
+  priority: "LOW" | "MEDIUM" | "HIGH";
+  category: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY" | "WISH";
   createdAt: string;
   updatedAt: string;
   userId: string;
   dueDate?: string | null;
+  type?: any;
+  dailyStartTime?: string | null;
+  dailyEndTime?: string | null;
+  weeklyDays?: number[] | null;
+  monthlyWeeks?: number[] | null;
+  yearlyMonths?: number[] | null;
 }
 
 export interface CreateTaskData {
   title: string;
   description?: string;
-  priority: 'LOW' | 'MEDIUM' | 'HIGH';
-  category: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' | 'WISH';
+  priority: "LOW" | "MEDIUM" | "HIGH";
+  category: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY" | "WISH";
   dueDate?: string;
 }
 
@@ -23,7 +29,7 @@ export interface UpdateTaskData {
   title?: string;
   description?: string;
   completed?: boolean;
-  priority?: 'LOW' | 'MEDIUM' | 'HIGH';
+  priority?: "LOW" | "MEDIUM" | "HIGH";
   dueDate?: string;
 }
 

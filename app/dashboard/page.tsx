@@ -29,15 +29,18 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { showCustomToast } from "@/components/ui/custom-toast";
+import ProgressBar from "@/components/ui/progressbar";
+import Loader from "@/components/ui/Loader";
 
 export default function Dashboard() {
   const { user, logout, loading: authLoading } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [filteredTasks, setFilteredTasks] = useState<Task[]>([]);
+  const [completedTasks, setCompletedTasks] = useState<Task[]>([]);
   const [activeTab, setActiveTab] = useState("DAILY");
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
   const tabsConfig = [
@@ -74,46 +77,44 @@ export default function Dashboard() {
       return;
     }
     if (user) {
-      loadTasks();
+      loadTasks(activeTab);
     }
   }, [user, authLoading, router]);
 
   useEffect(() => {
-    filterTasks();
-  }, [tasks, activeTab]);
+    loadTasks(activeTab);
+  }, [activeTab]);
 
-  const loadTasks = async () => {
+  const loadTasks = async (params?: any, withLoading: boolean = true) => {
     try {
-      const response = await apiClient.getTasks();
+      if (withLoading) setIsLoading(true);
+      const response = await apiClient.getTasks(params);
       if (response.success && response.data) {
         setTasks(response.data);
+        setCompletedTasks(response.data.filter((task) => task.completed));
+        if (withLoading) setIsLoading(false);
       }
     } catch (error) {
       console.error("Error loading tasks:", error);
       toast.error("Erreur lors du chargement des tâches");
+      if (withLoading) setIsLoading(false);
     } finally {
-      setLoading(false);
+      if (withLoading) setLoading(false);
+      if (withLoading) setIsLoading(false);
     }
-  };
-
-  const filterTasks = () => {
-    const filtered = tasks.filter((task) => task.category === activeTab);
-    setFilteredTasks(filtered);
   };
 
   const handleCreateTask = async (taskData: any) => {
     try {
-      console.log("taskData", taskData);
-
       const response = await apiClient.createTask({
         ...taskData,
         category: activeTab as any,
-        dueDate: new Date(taskData.dueDate).toISOString(),
+        dueDate: taskData.dueDate && new Date(taskData.dueDate).toISOString(),
       });
       if (response.success && response.data) {
-        setTasks((prev) => [response.data!, ...prev]);
+        loadTasks(activeTab, true);
         showCustomToast({
-          message: "Tâche créée avec succès!",
+          message: "Tâche créé avec succès!",
           type: "success",
         });
         setDialogOpen(false);
@@ -140,9 +141,7 @@ export default function Dashboard() {
         completed: !!updates.completed,
       });
       if (response.success && response.data) {
-        setTasks((prev) =>
-          prev.map((task) => (task.id === id ? response.data! : task))
-        );
+        loadTasks(activeTab, true);
         showCustomToast({
           message: "Tâche mise à jour avec succès!",
           type: "success",
@@ -174,6 +173,7 @@ export default function Dashboard() {
         setTasks((prev) =>
           prev.map((task) => (task.id === id ? response.data! : task))
         );
+        loadTasks(activeTab, false);
         showCustomToast({
           message: "Tâche mise à jour avec succès!",
           type: "success",
@@ -197,6 +197,7 @@ export default function Dashboard() {
           message: "Tâche supprimée avec succès!",
           type: "success",
         });
+        loadTasks(activeTab, false);
       } else {
         showCustomToast({
           message:
@@ -245,142 +246,164 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                  <Clock className="w-5 h-5 text-white" />
+    <>
+      <div className="min-h-screen bg-gray-50">
+        {/* Header */}
+        <header className="bg-white shadow-sm border-b">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex justify-between items-center h-16">
+              <div className="flex items-center space-x-4">
+                <div className="flex items-center space-x-2">
+                  <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                    <Clock className="w-5 h-5 text-white" />
+                  </div>
+                  <h1 className="text-xl font-bold text-gray-900">TaskFlow</h1>
                 </div>
-                <h1 className="text-xl font-bold text-gray-900">TaskFlow</h1>
+              </div>
+
+              <div className="flex items-center space-x-4">
+                <div className="hidden sm:flex items-center space-x-2 text-sm text-gray-600">
+                  <span>Bienvenue,</span>
+                  <span className="font-medium">{user.name || user.email}</span>
+                </div>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      className="relative h-8 w-8 rounded-full"
+                    >
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback className="bg-blue-100 text-blue-600">
+                          <User className="h-4 w-4" />
+                        </AvatarFallback>
+                      </Avatar>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56" align="end" forceMount>
+                    <DropdownMenuItem onClick={handleSignOut}>
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Se déconnecter
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
+          </div>
+        </header>
 
-            <div className="flex items-center space-x-4">
-              <div className="hidden sm:flex items-center space-x-2 text-sm text-gray-600">
-                <span>Bienvenue,</span>
-                <span className="font-medium">{user.name || user.email}</span>
-              </div>
+        {/* Main Content */}
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+              Mes Tâches
+            </h2>
+            <p className="text-gray-600">
+              Organisez vos tâches par catégorie pour une meilleure productivité
+            </p>
+          </div>
 
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="relative h-8 w-8 rounded-full"
-                  >
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback className="bg-blue-100 text-blue-600">
-                        <User className="h-4 w-4" />
-                      </AvatarFallback>
-                    </Avatar>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end" forceMount>
-                  <DropdownMenuItem onClick={handleSignOut}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    Se déconnecter
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+          <Tabs
+            value={activeTab}
+            onValueChange={setActiveTab}
+            className="w-full"
+          >
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6 gap-4">
+              <TabsList className="grid w-full lg:w-auto grid-cols-3 lg:grid-cols-5 gap-1">
+                {tabsConfig.map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <TabsTrigger
+                      key={tab.value}
+                      value={tab.value}
+                      className="flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all duration-200"
+                    >
+                      <Icon className={`w-4 h-4 ${tab.color}`} />
+                      <span className="hidden sm:inline">{tab.label}</span>
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+
+              <Button
+                onClick={openCreateDialog}
+                className="bg-blue-600 hover:bg-blue-700 transition-all duration-200 transform hover:scale-105"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Nouvelle tâche
+              </Button>
             </div>
-          </div>
-        </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Mes Tâches</h2>
-          <p className="text-gray-600">
-            Organisez vos tâches par catégorie pour une meilleure productivité
-          </p>
-        </div>
+            <Loader loading={isLoading} />
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6 gap-4">
-            <TabsList className="grid w-full lg:w-auto grid-cols-3 lg:grid-cols-5 gap-1">
-              {tabsConfig.map((tab) => {
-                const Icon = tab.icon;
-                return (
-                  <TabsTrigger
-                    key={tab.value}
-                    value={tab.value}
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all duration-200"
-                  >
-                    <Icon className={`w-4 h-4 ${tab.color}`} />
-                    <span className="hidden sm:inline">{tab.label}</span>
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
+            {tabsConfig.map((tab) => (
+              <TabsContent key={tab.value} value={tab.value} className="mt-6">
+                <div className="">
+                  {tasks.length === 0 ? (
+                    <Card className="col-span-full">
+                      <CardContent className="flex flex-col items-center justify-center py-12">
+                        <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                          <tab.icon className={`w-8 h-8 ${tab.color}`} />
+                        </div>
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                          Aucune tâche {tab.label.toLowerCase()}
+                        </h3>
+                        <p className="text-gray-600 text-center mb-4">
+                          Commencez par créer votre première tâche pour cette
+                          catégorie
+                        </p>
+                        <Button
+                          onClick={openCreateDialog}
+                          className="bg-blue-600 hover:bg-blue-700"
+                        >
+                          <Plus className="w-4 h-4 mr-2" />
+                          Créer une tâche
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    <div
+                      className={`flex flex-col gap-4 ${
+                        tasks.length > 3
+                          ? "max-h-[450px] overflow-y-auto pr-2"
+                          : ""
+                      }`}
+                    >
+                      {tasks.map((task) => (
+                        <TaskCard
+                          key={task.id}
+                          task={task}
+                          onEdit={openEditDialog}
+                          onDelete={handleDeleteTask}
+                          onToggleComplete={(id, completed) =>
+                            handleCompleteTask(id, completed)
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </TabsContent>
+            ))}
+          </Tabs>
+          <ProgressBar
+            total={tasks?.length || 0}
+            completed={completedTasks?.length || 0}
+          />
+        </main>
 
-            <Button
-              onClick={openCreateDialog}
-              className="bg-blue-600 hover:bg-blue-700 transition-all duration-200 transform hover:scale-105"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Nouvelle tâche
-            </Button>
-          </div>
-
-          {tabsConfig.map((tab) => (
-            <TabsContent key={tab.value} value={tab.value} className="mt-6">
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {filteredTasks.length === 0 ? (
-                  <Card className="col-span-full">
-                    <CardContent className="flex flex-col items-center justify-center py-12">
-                      <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                        <tab.icon className={`w-8 h-8 ${tab.color}`} />
-                      </div>
-                      <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                        Aucune tâche {tab.label.toLowerCase()}
-                      </h3>
-                      <p className="text-gray-600 text-center mb-4">
-                        Commencez par créer votre première tâche pour cette
-                        catégorie
-                      </p>
-                      <Button
-                        onClick={openCreateDialog}
-                        className="bg-blue-600 hover:bg-blue-700"
-                      >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Créer une tâche
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  filteredTasks.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      onEdit={openEditDialog}
-                      onDelete={handleDeleteTask}
-                      onToggleComplete={(id, completed) =>
-                        handleCompleteTask(id, completed)
-                      }
-                    />
-                  ))
-                )}
-              </div>
-            </TabsContent>
-          ))}
-        </Tabs>
-      </main>
-
-      <TaskDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        task={editingTask}
-        category={activeTab as any}
-        onSave={
-          editingTask
-            ? (data) => handleUpdateTask(editingTask.id, data)
-            : handleCreateTask
-        }
-      />
-    </div>
+        <TaskDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          task={editingTask}
+          category={activeTab as any}
+          onSave={
+            editingTask
+              ? (data) => handleUpdateTask(editingTask.id, data)
+              : handleCreateTask
+          }
+        />
+      </div>
+    </>
   );
 }
