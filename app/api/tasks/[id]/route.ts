@@ -5,24 +5,23 @@ import { successResponse, errorResponse } from "@/lib/api-response";
 import { z } from "zod";
 
 const updateTaskSchema = z.object({
-  title: z
-    .string()
-    .min(1, "Le titre est requis")
-    .max(100, "Le titre ne peut pas dépasser 100 caractères")
-    .optional(),
-  description: z
-    .string()
-    .max(500, "La description ne peut pas dépasser 500 caractères")
-    .optional(),
+  title: z.string().min(1).max(100).optional(),
+  description: z.string().max(500).optional().nullable(),
   completed: z.boolean().optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
+  category: z.enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY", "WISH"]).optional(),
+  type: z.enum(["TODO", "GOAL", "WISH"]).optional(),
   dueDate: z.string().datetime().optional(),
+  dailyStartTime: z.string().datetime().optional(),
+  dailyEndTime: z.string().datetime().optional(),
+  weeklyDays: z.array(z.number().int().min(0).max(6)).optional(), // 0 = dimanche, 6 = samedi
+  monthlyWeeks: z.array(z.number().int().min(1).max(4)).optional(),
+  yearlyMonths: z.array(z.number().int().min(1).max(12)).optional(),
 });
 
-// PUT - Mettre à jour une tâche
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: number } }
+  { params }: { params: { id: string } }
 ) {
   try {
     const userPayload = getUserFromRequest(request);
@@ -30,15 +29,14 @@ export async function PUT(
       return errorResponse("Non authentifié", 401);
     }
 
+    const taskId = parseInt(params.id);
+    if (isNaN(taskId)) return errorResponse("ID invalide", 400);
+
     const body = await request.json();
     const updateData = updateTaskSchema.parse(body);
 
-    // Vérifier que la tâche appartient à l'utilisateur
     const existingTask = await prisma.task.findFirst({
-      where: {
-        id: +params.id,
-        userId: +userPayload.userId,
-      },
+      where: { id: taskId, userId: +userPayload.userId },
     });
 
     if (!existingTask) {
@@ -46,10 +44,19 @@ export async function PUT(
     }
 
     const task = await prisma.task.update({
-      where: { id: +params.id },
+      where: { id: taskId },
       data: {
         ...updateData,
-        dueDate: updateData.dueDate ? new Date(updateData.dueDate) : undefined,
+        dueDate: updateData.dueDate ? new Date(updateData.dueDate) : null,
+        dailyStartTime: updateData.dailyStartTime
+          ? new Date(updateData.dailyStartTime)
+          : undefined,
+        dailyEndTime: updateData.dailyEndTime
+          ? new Date(updateData.dailyEndTime)
+          : undefined,
+        weeklyDays: updateData.weeklyDays ?? undefined,
+        monthlyWeeks: updateData.monthlyWeeks ?? undefined,
+        yearlyMonths: updateData.yearlyMonths ?? undefined,
       },
     });
 
@@ -58,15 +65,14 @@ export async function PUT(
     if (error instanceof z.ZodError) {
       return errorResponse(error.errors[0].message, 400);
     }
-    console.error("Erreur lors de la mise à jour de la tâche:", error);
+    console.error("Erreur PUT:", error);
     return errorResponse("Erreur interne du serveur", 500);
   }
 }
 
-// DELETE - Supprimer une tâche
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: number } }
+  { params }: { params: { id: any } }
 ) {
   try {
     const userPayload = getUserFromRequest(request);
@@ -74,25 +80,22 @@ export async function DELETE(
       return errorResponse("Non authentifié", 401);
     }
 
-    // Vérifier que la tâche appartient à l'utilisateur
+    const taskId = parseInt(params.id);
+    if (isNaN(taskId)) return errorResponse("ID invalide", 400);
+
     const existingTask = await prisma.task.findFirst({
-      where: {
-        id: +params.id,
-        userId: +userPayload.userId,
-      },
+      where: { id: taskId, userId: +userPayload.userId },
     });
 
     if (!existingTask) {
       return errorResponse("Tâche non trouvée", 404);
     }
 
-    await prisma.task.delete({
-      where: { id: +params.id },
-    });
+    await prisma.task.delete({ where: { id: +taskId } });
 
     return successResponse(null, "Tâche supprimée avec succès");
   } catch (error) {
-    console.error("Erreur lors de la suppression de la tâche:", error);
+    console.error("Erreur DELETE:", error);
     return errorResponse("Erreur interne du serveur", 500);
   }
 }

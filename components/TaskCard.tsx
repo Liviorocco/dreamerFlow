@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
+import { useState } from "react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,11 +15,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { Task } from '@/types/task';
-import { Edit, Trash2, Calendar, Clock } from 'lucide-react';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
+} from "@/components/ui/alert-dialog";
+import { Task } from "@/types/task";
+import { Edit, Trash2, Calendar, Clock } from "lucide-react";
+import { PacmanLoader, PropagateLoader } from "react-spinners";
+import { getTypeTaskLabel } from "@/constants/typetaskoptions";
+import { getPriorityDetails } from "@/constants/priorityOptions";
+import { formatDate, formatTime } from "@/helpers/formatDate";
 
 interface TaskCardProps {
   task: Task;
@@ -28,20 +30,14 @@ interface TaskCardProps {
   onToggleComplete: (id: string, completed: boolean) => void;
 }
 
-const priorityColors = {
-  LOW: 'bg-green-100 text-green-800 border-green-200',
-  MEDIUM: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  HIGH: 'bg-red-100 text-red-800 border-red-200',
-};
-
-const priorityLabels = {
-  LOW: 'Faible',
-  MEDIUM: 'Moyenne',
-  HIGH: 'Élevée',
-};
-
-export function TaskCard({ task, onEdit, onDelete, onToggleComplete }: TaskCardProps) {
+export function TaskCard({
+  task,
+  onEdit,
+  onDelete,
+  onToggleComplete,
+}: TaskCardProps) {
   const [isCompleting, setIsCompleting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleToggleComplete = async (checked: boolean) => {
     setIsCompleting(true);
@@ -49,109 +45,152 @@ export function TaskCard({ task, onEdit, onDelete, onToggleComplete }: TaskCardP
     setIsCompleting(false);
   };
 
-  const formatDate = (dateString: string) => {
-    try {
-      return format(new Date(dateString), 'dd MMM yyyy', { locale: fr });
-    } catch {
-      return '';
-    }
+  const handleDelete = async () => {
+    setIsDeleting(true);
+    await onDelete(task.id);
+    setIsDeleting(false);
   };
 
   return (
-    <Card className={`transition-all duration-200 hover:shadow-lg ${
-      task.completed ? 'bg-gray-50 border-gray-200' : 'bg-white hover:-translate-y-1'
-    }`}>
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center space-x-3 flex-1">
-            <Checkbox
-              checked={task.completed}
-              onCheckedChange={handleToggleComplete}
-              disabled={isCompleting}
-              className="mt-1"
-            />
-            <div className="flex-1 min-w-0">
-              <h3 className={`font-semibold ${
-                task.completed ? 'line-through text-gray-500' : 'text-gray-900'
-              }`}>
-                {task.title}
-              </h3>
-              {task.description && (
-                <p className={`text-sm mt-1 ${
-                  task.completed ? 'line-through text-gray-400' : 'text-gray-600'
-                }`}>
-                  {task.description}
-                </p>
-              )}
+    <div className="relative mb-2">
+      {isDeleting && (
+        <div className="absolute inset-0 z-20 bg-white/50  flex items-center justify-center rounded-md">
+          <PacmanLoader className="h-3 w-3 " color="#2563eb" />
+        </div>
+      )}
+      {isCompleting && (
+        <div className="absolute inset-0 z-20 bg-white/50  flex items-center justify-center rounded-md">
+          <PropagateLoader className="h-3 w-3 " color="#2563eb" />
+        </div>
+      )}
+      <Card
+        className={`transition-all duration-200 hover:shadow-lg ${
+          task.completed
+            ? "bg-gray-200 border-gray-200"
+            : "bg-white hover:-translate-y-1"
+        }`}
+      >
+        <CardHeader className="pb-3">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center space-x-3 flex-1">
+              <Checkbox
+                checked={task.completed}
+                onCheckedChange={handleToggleComplete}
+                disabled={isCompleting}
+                className="mt-1"
+              />
+              <div className="flex-1 min-w-0">
+                <div className="flex gap-2">
+                  <h3
+                    className={`font-semibold ${
+                      task.completed
+                        ? "line-through text-gray-500"
+                        : "text-gray-900"
+                    }`}
+                  >
+                    {task.title}
+                  </h3>
+                  <Badge
+                    variant="outline"
+                    className={`text-gray-500 ${
+                      task?.completed ? "border-gray-500" : ""
+                    }`}
+                  >
+                    {getTypeTaskLabel(task?.type)}
+                  </Badge>
+                </div>
+                {task.description && (
+                  <p
+                    className={`text-sm mt-1 ${
+                      task.completed
+                        ? "line-through text-gray-400"
+                        : "text-gray-600"
+                    }`}
+                  >
+                    {task.description}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-1 ml-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onEdit(task)}
+                className="h-8 w-8 p-0 hover:bg-blue-50 hover:text-blue-600"
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Supprimer la tâche</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Êtes-vous sûr de vouloir supprimer cette tâche ? Cette
+                      action est irréversible.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Annuler</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleDelete}
+                      className="bg-red-600 hover:bg-red-700"
+                    >
+                      Supprimer
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </div>
           </div>
-          
-          <div className="flex items-center space-x-1 ml-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onEdit(task)}
-              className="h-8 w-8 p-0 hover:bg-blue-50 hover:text-blue-600"
-            >
-              <Edit className="h-4 w-4" />
-            </Button>
-            
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Supprimer la tâche</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Êtes-vous sûr de vouloir supprimer cette tâche ? Cette action est irréversible.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Annuler</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={() => onDelete(task.id)}
-                    className="bg-red-600 hover:bg-red-700"
-                  >
-                    Supprimer
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+        </CardHeader>
+
+        <CardContent className="pt-0">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Badge
+                variant="secondary"
+                className={getPriorityDetails(task.priority).class}
+              >
+                {getPriorityDetails(task.priority).label}
+              </Badge>
+
+              {task.dailyStartTime && task.dailyEndTime && (
+                <div className="flex items-center space-x-1 text-sm text-gray-500">
+                  <Clock className="h-3 w-3" />
+                  <span>
+                    {formatTime(task.dailyStartTime)} -{" "}
+                    {formatTime(task.dailyEndTime)}
+                  </span>
+                </div>
+              )}
+
+              {task.dueDate && (
+                <div className="flex items-center space-x-1 text-sm text-gray-500">
+                  <Calendar className="h-3 w-3" />
+                  <span>{formatDate(task.dueDate)}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center space-x-1 text-xs text-gray-400">
+              <Clock className="h-3 w-3" />
+              <span>{formatDate(task.createdAt)}</span>
+            </div>
           </div>
-        </div>
-      </CardHeader>
-      
-      <CardContent className="pt-0">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <Badge 
-              variant="secondary" 
-              className={priorityColors[task.priority]}
-            >
-              {priorityLabels[task.priority]}
-            </Badge>
-            
-            {task.dueDate && (
-              <div className="flex items-center space-x-1 text-sm text-gray-500">
-                <Calendar className="h-3 w-3" />
-                <span>{formatDate(task.dueDate)}</span>
-              </div>
-            )}
-          </div>
-          
-          <div className="flex items-center space-x-1 text-xs text-gray-400">
-            <Clock className="h-3 w-3" />
-            <span>{formatDate(task.createdAt)}</span>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
