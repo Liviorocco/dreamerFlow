@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
 import {
   Dialog,
   DialogContent,
@@ -11,26 +11,40 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Task, CreateTaskData, UpdateTaskData } from '@/types/task';
-import { CalendarDays } from 'lucide-react';
+} from "@/components/ui/select";
+import { CalendarDays } from "lucide-react";
+import { Select as AntdSelect } from "antd";
+import { weeklyDaysOptions } from "@/constants/weekdays";
+import { categoryLabels } from "@/constants/categorylabel";
+import {
+  weeklyOptions,
+  yearlyMonthsOptions,
+} from "@/constants/yearlymonthoption";
+import { PRIORITY_OPTIONS } from "@/constants/priorityOptions";
+import { TYPE_TASK_OPTIONS } from "@/constants/typetaskoptions";
 
 const taskSchema = z.object({
-  title: z.string().min(1, 'Le titre est requis').max(100, 'Le titre ne peut pas dépasser 100 caractères'),
-  description: z.string().max(500, 'La description ne peut pas dépasser 500 caractères').optional(),
-  priority: z.enum(['LOW', 'MEDIUM', 'HIGH']),
+  title: z.string().min(1, "Le titre est requis").max(100),
+  description: z.string().max(500).optional(),
+  priority: z.enum(["LOW", "MEDIUM", "HIGH"]),
+  type: z.enum(["TODO", "GOAL", "WISH"]),
   dueDate: z.string().optional(),
+  dailyStartTime: z.string().optional(),
+  dailyEndTime: z.string().optional(),
+  weeklyDays: z.array(z.number()).optional(),
+  monthlyWeeks: z.array(z.number()).optional(),
+  yearlyMonths: z.array(z.number()).optional(),
 });
 
 type TaskFormData = z.infer<typeof taskSchema>;
@@ -38,14 +52,20 @@ type TaskFormData = z.infer<typeof taskSchema>;
 interface TaskDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  task?: Task | null;
-  category: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' | 'WISH';
-  onSave: (data: CreateTaskData | UpdateTaskData) => void;
+  task?: any | null;
+  category: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY" | "WISH";
+  onSave: (data: any) => void;
 }
 
-export function TaskDialog({ open, onOpenChange, task, category, onSave }: TaskDialogProps) {
+export function TaskDialog({
+  open,
+  onOpenChange,
+  task,
+  category,
+  onSave,
+}: TaskDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+
   const {
     register,
     handleSubmit,
@@ -56,62 +76,213 @@ export function TaskDialog({ open, onOpenChange, task, category, onSave }: TaskD
   } = useForm<TaskFormData>({
     resolver: zodResolver(taskSchema),
     defaultValues: {
-      title: '',
-      description: '',
-      priority: 'MEDIUM',
-      dueDate: '',
+      title: "",
+      description: "",
+      priority: "MEDIUM",
+      type: "TODO",
+      dueDate: "",
+      dailyStartTime: "",
+      dailyEndTime: "",
+      weeklyDays: [],
+      monthlyWeeks: [],
+      yearlyMonths: [],
     },
   });
 
-  const priority = watch('priority');
+  const priority = watch("priority");
+  const type = watch("type");
 
   useEffect(() => {
     if (task) {
       reset({
         title: task.title,
-        description: task.description || '',
+        description: task.description || "",
         priority: task.priority,
-        dueDate: task.dueDate ? task.dueDate.split('T')[0] : '',
+        type: task.type,
+        dueDate: task.dueDate?.split("T")[0] || "",
+        dailyStartTime: task.dailyStartTime?.split("T")[1]?.slice(0, 5) || "",
+        dailyEndTime: task.dailyEndTime?.split("T")[1]?.slice(0, 5) || "",
+        weeklyDays: task.weeklyDays || [],
+        monthlyWeeks: task.monthlyWeeks || [],
+        yearlyMonths: task.yearlyMonths || [],
       });
     } else {
       reset({
-        title: '',
-        description: '',
-        priority: 'MEDIUM',
-        dueDate: '',
+        title: "",
+        description: "",
+        priority: "MEDIUM",
+        type: "TODO",
+        dueDate: "",
+        dailyStartTime: "",
+        dailyEndTime: "",
+        weeklyDays: [],
+        monthlyWeeks: [],
+        yearlyMonths: [],
       });
     }
   }, [task, reset]);
 
+  const toDateTime = (date: any, time: any) => {
+    if (!date || !time) return undefined;
+    return new Date(`${date}T${time}:00`);
+  };
+
+  const parseCheckboxValues = (values: any): number[] => {
+    if (!values) return [];
+    return Array.isArray(values)
+      ? values.map((v) => Number(v))
+      : [Number(values)];
+  };
+
   const onSubmit = async (data: TaskFormData) => {
     setIsSubmitting(true);
+
     try {
-      const taskData = {
+      const payload: any = {
         ...data,
         category,
         dueDate: data.dueDate || undefined,
+        dailyStartTime: data.dailyStartTime || undefined,
+        dailyEndTime: data.dailyEndTime || undefined,
       };
-      
-      await onSave(taskData);
+
+      if (category === "DAILY") {
+        payload.dailyStartTime = toDateTime(data.dueDate, data.dailyStartTime);
+        payload.dailyEndTime = toDateTime(data.dueDate, data.dailyEndTime);
+      } else if (category === "WEEKLY") {
+        payload.weeklyDays = parseCheckboxValues(data.weeklyDays);
+      } else if (category === "MONTHLY") {
+        payload.monthlyWeeks = parseCheckboxValues(data.monthlyWeeks);
+      } else if (category === "YEARLY") {
+        payload.yearlyMonths = parseCheckboxValues(data.yearlyMonths);
+      }
+
+      await onSave(payload);
       reset();
+      onOpenChange(false);
     } catch (error) {
-      console.error('Error saving task:', error);
+      console.error("Error saving task:", error);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleClose = () => {
-    onOpenChange(false);
     reset();
+    onOpenChange(false);
   };
 
-  const categoryLabels = {
-    DAILY: 'Journalière',
-    WEEKLY: 'Hebdomadaire',
-    MONTHLY: 'Mensuelle',
-    YEARLY: 'Annuelle',
-    WISH: 'Souhait',
+  const renderCategoryFields = () => {
+    switch (category) {
+      case "DAILY":
+        return (
+          <div className="flex space-x-4">
+            <div className="flex-1">
+              <Label htmlFor="dailyStartTime">Heure de début</Label>
+              <Input type="time" {...register("dailyStartTime")} />
+            </div>
+            <div className="flex-1">
+              <Label htmlFor="dailyEndTime">Heure de fin</Label>
+              <Input type="time" {...register("dailyEndTime")} />
+            </div>
+          </div>
+        );
+
+      case "WEEKLY": {
+        const selectedDays = watch("weeklyDays") || [];
+
+        const handleChange = (value: string[]) => {
+          setValue("weeklyDays", value.map(Number), {
+            shouldValidate: true,
+            shouldDirty: true,
+          });
+        };
+
+        const options = weeklyDaysOptions.map((option) => ({
+          label: option.label,
+          value: option.value.toString(),
+        }));
+
+        return (
+          <div>
+            <Label>Jours</Label>
+            <AntdSelect
+              mode="multiple"
+              allowClear
+              placeholder="Sélectionner les jours"
+              style={{ width: "100%" }}
+              value={selectedDays.map(String)}
+              onChange={handleChange}
+              options={options}
+              getPopupContainer={(trigger) => trigger.parentNode}
+            />
+          </div>
+        );
+      }
+
+      case "MONTHLY": {
+        const selectedWeeks = watch("monthlyWeeks") || [];
+        const handleChange = (value: string[]) => {
+          setValue("monthlyWeeks", value.map(Number), {
+            shouldValidate: true,
+            shouldDirty: true,
+          });
+        };
+        const options = weeklyOptions.map((week) => ({
+          label: week.label,
+          value: week.value.toString(),
+        }));
+
+        return (
+          <div>
+            <Label>Semaines</Label>
+            <AntdSelect
+              mode="multiple"
+              allowClear
+              placeholder="Sélectionner les semaines"
+              style={{ width: "100%" }}
+              value={selectedWeeks?.map(String)}
+              onChange={handleChange}
+              options={options}
+              getPopupContainer={(trigger) => trigger.parentNode}
+            />
+          </div>
+        );
+      }
+
+      case "YEARLY": {
+        const selectedMonths = watch("yearlyMonths") || [];
+        const handleChange = (value: string[]) => {
+          setValue("yearlyMonths", value.map(Number), {
+            shouldValidate: true,
+            shouldDirty: true,
+          });
+        };
+        const options = yearlyMonthsOptions.map((month) => ({
+          label: month.label,
+          value: month.value.toString(),
+        }));
+
+        return (
+          <div>
+            <Label>Mois</Label>
+            <AntdSelect
+              mode="multiple"
+              allowClear
+              placeholder="Sélectionner les mois"
+              style={{ width: "100%" }}
+              value={selectedMonths?.map(String)}
+              onChange={handleChange}
+              options={options}
+              getPopupContainer={(trigger) => trigger.parentNode}
+            />
+          </div>
+        );
+      }
+
+      default:
+        return null;
+    }
   };
 
   return (
@@ -119,20 +290,23 @@ export function TaskDialog({ open, onOpenChange, task, category, onSave }: TaskD
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>
-            {task ? 'Modifier la tâche' : 'Nouvelle tâche'}
+            {task ? "Modifier la tâche" : "Nouvelle tâche"}
           </DialogTitle>
           <DialogDescription>
-            {task ? 'Modifiez les détails de votre tâche.' : 
-             `Créez une nouvelle tâche ${categoryLabels[category].toLowerCase()}.`}
+            {task
+              ? "Modifiez les détails de votre tâche."
+              : `Créez une nouvelle tâche ${categoryLabels[
+                  category
+                ].toLowerCase()}.`}
           </DialogDescription>
         </DialogHeader>
-        
+
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="title">Titre *</Label>
             <Input
               id="title"
-              {...register('title')}
+              {...register("title")}
               placeholder="Titre de la tâche"
               className="transition-all duration-200 focus:ring-2 focus:ring-blue-500"
             />
@@ -145,41 +319,59 @@ export function TaskDialog({ open, onOpenChange, task, category, onSave }: TaskD
             <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
-              {...register('description')}
+              {...register("description")}
               placeholder="Description détaillée de la tâche"
               rows={3}
               className="resize-none transition-all duration-200 focus:ring-2 focus:ring-blue-500"
             />
             {errors.description && (
-              <p className="text-sm text-red-600">{errors.description.message}</p>
+              <p className="text-sm text-red-600">
+                {errors.description.message}
+              </p>
             )}
           </div>
 
+          {category !== "WISH" && (
+            <div className="space-y-2">
+              <Label htmlFor="type">Type</Label>
+              <Select
+                value={type}
+                onValueChange={(value) => setValue("type", value as any)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Sélectionner type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {TYPE_TASK_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      <div className="flex items-center space-x-2">
+                        <span>{option.label}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label htmlFor="priority">Priorité</Label>
-            <Select value={priority} onValueChange={(value) => setValue('priority', value as any)}>
+            <Select
+              value={priority}
+              onValueChange={(value) => setValue("priority", value as any)}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Sélectionner une priorité" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="LOW">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <span>Faible</span>
-                  </div>
-                </SelectItem>
-                <SelectItem value="MEDIUM">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                    <span>Moyenne</span>
-                  </div>
-                </SelectItem>
-                <SelectItem value="HIGH">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                    <span>Élevée</span>
-                  </div>
-                </SelectItem>
+                {PRIORITY_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    <div className="flex items-center space-x-2">
+                      <div className={`w-2 h-2 ${option.color} rounded-full`} />
+                      <span>{option.label}</span>
+                    </div>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -190,23 +382,25 @@ export function TaskDialog({ open, onOpenChange, task, category, onSave }: TaskD
               <Input
                 id="dueDate"
                 type="date"
-                {...register('dueDate')}
+                {...register("dueDate")}
                 className="transition-all duration-200 focus:ring-2 focus:ring-blue-500"
               />
               <CalendarDays className="absolute right-3 top-3 h-4 w-4 text-gray-400 pointer-events-none" />
             </div>
           </div>
-          
+
+          {renderCategoryFields()}
+
           <DialogFooter>
             <Button type="button" variant="outline" onClick={handleClose}>
               Annuler
             </Button>
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               disabled={isSubmitting}
               className="bg-blue-600 hover:bg-blue-700"
             >
-              {isSubmitting ? 'Enregistrement...' : (task ? 'Modifier' : 'Créer')}
+              {isSubmitting ? "Enregistrement..." : task ? "Modifier" : "Créer"}
             </Button>
           </DialogFooter>
         </form>
