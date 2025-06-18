@@ -9,7 +9,6 @@ import {
 } from "react";
 import { User } from "@/types/task";
 import { apiClient } from "@/lib/api-client";
-import { toast } from "sonner";
 import { showCustomToast } from "@/components/ui/custom-toast";
 
 interface AuthContextType {
