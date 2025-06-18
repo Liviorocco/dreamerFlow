@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -45,6 +46,7 @@ const taskSchema = z.object({
   weeklyDays: z.array(z.number()).optional(),
   monthlyWeeks: z.array(z.number()).optional(),
   yearlyMonths: z.array(z.number()).optional(),
+  sendNotif: z.boolean().optional(),
 });
 
 type TaskFormData = z.infer<typeof taskSchema>;
@@ -86,6 +88,7 @@ export function TaskDialog({
       weeklyDays: [],
       monthlyWeeks: [],
       yearlyMonths: [],
+      sendNotif: false,
     },
   });
 
@@ -105,6 +108,7 @@ export function TaskDialog({
         weeklyDays: task.weeklyDays || [],
         monthlyWeeks: task.monthlyWeeks || [],
         yearlyMonths: task.yearlyMonths || [],
+        sendNotif: task.sendNotif ?? false,
       });
     } else {
       reset({
@@ -118,6 +122,7 @@ export function TaskDialog({
         weeklyDays: [],
         monthlyWeeks: [],
         yearlyMonths: [],
+        sendNotif: false,
       });
     }
   }, [task, reset]);
@@ -387,6 +392,17 @@ export function TaskDialog({
               />
               <CalendarDays className="absolute right-3 top-3 h-4 w-4 text-gray-400 pointer-events-none" />
             </div>
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <Label htmlFor="sendNotif">Recevoir une notification</Label>
+            <Switch
+              id="sendNotif"
+              checked={watch("sendNotif")}
+              onCheckedChange={(checked) =>
+                setValue("sendNotif", checked, { shouldDirty: true })
+              }
+            />
           </div>
 
           {renderCategoryFields()}

@@ -363,11 +363,11 @@ export default function Dashboard() {
                     </Card>
                   ) : (
                     <div
-                      className={`flex flex-col gap-4 ${
-                        tasks.length > 3
-                          ? "max-h-[450px] overflow-y-auto pr-2"
-                          : ""
-                      }`}
+                      className={`flex flex-col gap-4 overflow-y-auto pr-2`}
+                      style={{
+                        maxHeight: "calc(100vh - 385px)",
+                        height: "calc(100vh - 385px)",
+                      }}
                     >
                       {tasks.map((task) => (
                         <TaskCard

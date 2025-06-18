@@ -32,6 +32,7 @@ model Task {
   category       Category
   type           TaskType  @default(TODO)
   dueDate        DateTime?   @map("due_date")
+  sendNotif      Boolean   @default(false)
 
   // Pour les tâches quotidiennes
   dailyStartTime DateTime? @map("daily_start_time") // Heure de début

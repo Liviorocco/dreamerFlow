@@ -17,6 +17,7 @@ const updateTaskSchema = z.object({
   weeklyDays: z.array(z.number().int().min(0).max(6)).optional(), // 0 = dimanche, 6 = samedi
   monthlyWeeks: z.array(z.number().int().min(1).max(4)).optional(),
   yearlyMonths: z.array(z.number().int().min(1).max(12)).optional(),
+  sendNotif: z.boolean().optional(),
 });
 
 export async function PUT(

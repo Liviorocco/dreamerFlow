@@ -17,6 +17,7 @@ const createTaskSchema = z.object({
   category: z.enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY", "WISH"]),
   type: z.enum(["TODO", "GOAL", "WISH"]).default("TODO"),
   dueDate: z.string().datetime().optional(),
+  sendNotif: z.boolean().default(false),
 
   // Champs spécifiques aux catégories
   dailyStartTime: z.string().datetime().optional(),
@@ -83,6 +84,7 @@ export async function POST(request: NextRequest) {
       weeklyDays,
       monthlyWeeks,
       yearlyMonths,
+      sendNotif,
     } = createTaskSchema.parse(body);
 
     const data: any = {
@@ -93,6 +95,7 @@ export async function POST(request: NextRequest) {
       type,
       dueDate: dueDate ? new Date(dueDate) : null,
       userId: userPayload.userId,
+      sendNotif,
     };
 
     // Ajout conditionnel des champs selon la catégorie

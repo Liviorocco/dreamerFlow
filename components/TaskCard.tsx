@@ -17,7 +17,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Task } from "@/types/task";
-import { Edit, Trash2, Calendar, Clock } from "lucide-react";
+import { Edit, Trash2, Calendar, Clock, Bell } from "lucide-react";
 import { PacmanLoader, PropagateLoader } from "react-spinners";
 import { getTypeTaskLabel } from "@/constants/typetaskoptions";
 import { getPriorityDetails } from "@/constants/priorityOptions";
@@ -98,6 +98,9 @@ export function TaskCard({
                   >
                     {getTypeTaskLabel(task?.type)}
                   </Badge>
+                  {task.sendNotif && (
+                    <Bell className="text-yellow-500 mt-[5px]" size={18} />
+                  )}
                 </div>
                 {task.description && (
                   <p

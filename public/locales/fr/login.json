@@ -1,0 +1,14 @@
+{
+  "appName": "TaskFlow",
+  "authTitle": "Connectez-vous à votre compte ou créez-en un nouveau",
+  "loginTab": "Connexion",
+  "registerTab": "Inscription",
+  "name": "Nom (optionnel)",
+  "yourName": "Votre nom",
+  "email": "Email",
+  "password": "Mot de passe",
+  "confirmPassword": "Confirmer le mot de passe",
+  "loginButton": "Se connecter",
+  "registerButton": "S'inscrire",
+  "backHome": "← Retour à l'accueil"
+}
