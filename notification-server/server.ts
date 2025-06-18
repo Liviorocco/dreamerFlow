@@ -24,7 +24,6 @@ io.on("connection", (socket) => {
   // L'utilisateur doit envoyer son userId après connexion
   socket.on("register", (userId: number) => {
     socket.join(`user_${userId}`);
-    console.log(`User ${userId} registered to socket room`);
   });
 });
 
@@ -32,8 +31,10 @@ io.on("connection", (socket) => {
 async function checkAndSendNotifications() {
   const now = new Date();
 
+  console.log("checkAndSendNotifications", now);
+
   const tasks = await prisma.task.findMany({
-    where: { sendNotif: true, completed: false },
+    where: { sendNotif: true, completed: false, isNotified: false },
     include: { user: true },
   });
 
@@ -42,8 +43,18 @@ async function checkAndSendNotifications() {
     let notifyTime: Date | null = null;
 
     if (task.category === "DAILY" && task.dailyEndTime) {
-      notifyTime = subHours(new Date(task.dailyEndTime), 1);
-      shouldNotify = isSameDay(now, notifyTime) && now >= notifyTime;
+      console.log("atoooo");
+
+      // Calcul du moment de notification (1h avant la fin)
+      const notifyTime = subHours(new Date(task.dailyEndTime), 1);
+
+      // On notifie si on est dans la même minute que notifyTime
+      const diff = Math.abs(now.getTime() - notifyTime.getTime());
+      if (isSameDay(now, notifyTime) && diff < 60 * 1000) {
+        console.log("mandeh notif");
+
+        shouldNotify = true;
+      }
     }
 
     if (task.category === "WEEKLY" && task.weeklyDays) {
@@ -62,10 +73,25 @@ async function checkAndSendNotifications() {
     // Ajoute ici la logique pour MONTHLY et YEARLY si besoin
 
     if (shouldNotify && task.userId) {
+      console.log("tokony ho lasa ny notif");
+
       io.to(`user_${task.userId}`).emit("task_notification", {
         taskId: task.id,
         title: task.title,
-        message: "Vous avez une tâche à venir !",
+        message: "Vous avez une tâche en cours !",
+      });
+
+      await prisma.notification.create({
+        data: {
+          userId: task.userId,
+          taskId: task.id,
+          message: `Notification pour la tâche ${task.title}`,
+          read: false,
+        },
+      });
+      await prisma.task.update({
+        where: { id: task.id },
+        data: { isNotified: true },
       });
       console.log(
         `Notification envoyée à user_${task.userId} pour la tâche ${task.id}`
@@ -75,8 +101,12 @@ async function checkAndSendNotifications() {
 }
 
 // --- CRON : toutes les minutes ---
-cron.schedule("* * * * *", async () => {
-  await checkAndSendNotifications();
+cron.schedule("*/10 * * * * *", async () => {
+  try {
+    await checkAndSendNotifications();
+  } catch (err) {
+    console.error("Erreur dans checkAndSendNotifications:", err);
+  }
 });
 
 // --- DÉMARRAGE SERVEUR ---

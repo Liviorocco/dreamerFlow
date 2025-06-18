@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { apiClient } from "@/lib/api-client";
-import { Task, CreateTaskData } from "@/types/task";
+import { Task } from "@/types/task";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -26,14 +26,26 @@ import {
   CalendarRange,
   Star,
   User,
+  Bell,
 } from "lucide-react";
 import { toast } from "sonner";
 import { showCustomToast } from "@/components/ui/custom-toast";
 import ProgressBar from "@/components/ui/progressbar";
 import Loader from "@/components/ui/Loader";
+import { useTaskNotifications } from "@/hooks/useTaskNotification";
 
 export default function Dashboard() {
   const { user, logout, loading: authLoading } = useAuth();
+
+  useTaskNotifications(
+    user && user.id !== undefined && user.id !== null ? +user.id : undefined,
+    (notif) => {
+      alert(`Notification: ${notif.title} - ${notif.message}`);
+      setNewNotif(!newNotif);
+    }
+  );
+
+  const [newNotif, setNewNotif] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [completedTasks, setCompletedTasks] = useState<Task[]>([]);
   const [activeTab, setActiveTab] = useState("DAILY");
@@ -41,6 +53,7 @@ export default function Dashboard() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [notifCount, setNotifCount] = useState(0);
   const router = useRouter();
 
   const tabsConfig = [
@@ -84,6 +97,23 @@ export default function Dashboard() {
   useEffect(() => {
     loadTasks(activeTab);
   }, [activeTab]);
+
+  useEffect(() => {
+    if (user && user.id) {
+      loadNotifications(+user.id);
+    }
+  }, [user && user.id, newNotif]);
+
+  const loadNotifications = async (userId: number) => {
+    try {
+      const response = await apiClient.getNotifications(userId);
+      if (response.success && Array.isArray(response.data)) {
+        setNotifCount(response.data.length);
+      }
+    } catch (error) {
+      console.error("Error loading notifications:", error);
+    }
+  };
 
   const loadTasks = async (params?: any, withLoading: boolean = true) => {
     try {
@@ -262,6 +292,14 @@ export default function Dashboard() {
               </div>
 
               <div className="flex items-center space-x-4">
+                <button className="relative">
+                  <Bell className="w-6 h-6 text-gray-700" />
+                  {notifCount > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full px-1.5 py-0.5">
+                      {notifCount}
+                    </span>
+                  )}
+                </button>
                 <div className="hidden sm:flex items-center space-x-2 text-sm text-gray-600">
                   <span>Bienvenue,</span>
                   <span className="font-medium">{user.name || user.email}</span>
