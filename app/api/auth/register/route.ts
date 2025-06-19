@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, generateToken } from "@/lib/auth";
 import { successResponse, errorResponse } from "@/lib/api-response";
@@ -14,24 +14,38 @@ const registerSchema = z.object({
   name: z.string().optional(),
 });
 
+// Fonction utilitaire pour ajouter les headers CORS
+function withCors(response: NextResponse) {
+  response.headers.set("Access-Control-Allow-Origin", "*");
+  response.headers.set(
+    "Access-Control-Allow-Methods",
+    "GET,POST,PUT,DELETE,OPTIONS"
+  );
+  response.headers.set(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization"
+  );
+  response.headers.set("Access-Control-Allow-Credentials", "true");
+  return response;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { email, password, name } = registerSchema.parse(body);
 
-    // Vérifier si l'utilisateur existe déjà
     const existingUser = await prisma.user.findUnique({
       where: { email },
     });
 
     if (existingUser) {
-      return errorResponse("Un utilisateur avec cet email existe déjà", 409);
+      return withCors(
+        errorResponse("Un utilisateur avec cet email existe déjà", 409)
+      );
     }
 
-    // Hasher le mot de passe
     const hashedPassword = await hashPassword(password);
 
-    // Créer l'utilisateur
     const user = await prisma.user.create({
       data: {
         email,
@@ -46,25 +60,28 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Générer le token JWT
-    const token = generateToken({ userId: user.id, email: user.email });
+    const token = generateToken({ userId: String(user.id), email: user.email });
 
-    // Créer la réponse avec le cookie
     const response = successResponse({ user, token }, "Inscription réussie");
 
     response.cookies.set("auth-token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7, // 7 jours
+      maxAge: 60 * 60 * 24 * 7,
     });
 
-    return response;
+    return withCors(response);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return errorResponse(error.errors[0].message, 400);
+      return withCors(errorResponse(error.errors[0].message, 400));
     }
     console.error("Erreur lors de l'inscription:", error);
-    return errorResponse("Erreur interne du serveur", 500);
+    return withCors(errorResponse("Erreur interne du serveur", 500));
   }
+}
+
+// Handler OPTIONS pour le préflight CORS
+export async function OPTIONS() {
+  return withCors(new NextResponse(null, { status: 204 }));
 }

@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUserFromRequest } from "@/lib/auth";
 import { successResponse, errorResponse } from "@/lib/api-response";
@@ -18,28 +18,41 @@ const createTaskSchema = z.object({
   type: z.enum(["TODO", "GOAL", "WISH"]).default("TODO"),
   dueDate: z.string().datetime().optional(),
   sendNotif: z.boolean().default(false),
-
-  // Champs spécifiques aux catégories
   dailyStartTime: z.string().datetime().optional(),
   dailyEndTime: z.string().datetime().optional(),
-  weeklyDays: z.array(z.number().min(1).max(7)).optional(), // 1 = lundi, 7 = dimanche
-  monthlyWeeks: z.array(z.number().min(1).max(5)).optional(), // semaine 1 à 5
-  yearlyMonths: z.array(z.number().min(1).max(12)).optional(), // mois 1 à 12
+  weeklyDays: z.array(z.number().min(1).max(7)).optional(),
+  monthlyWeeks: z.array(z.number().min(1).max(5)).optional(),
+  yearlyMonths: z.array(z.number().min(1).max(12)).optional(),
 });
+
+// Fonction utilitaire pour ajouter les headers CORS
+function withCors(response: NextResponse) {
+  response.headers.set("Access-Control-Allow-Origin", "*");
+  response.headers.set(
+    "Access-Control-Allow-Methods",
+    "GET,POST,PUT,DELETE,OPTIONS"
+  );
+  response.headers.set(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization"
+  );
+  response.headers.set("Access-Control-Allow-Credentials", "true");
+  return response;
+}
 
 // GET - Récupérer toutes les tâches de l'utilisateur
 export async function GET(request: NextRequest) {
   try {
     const userPayload = getUserFromRequest(request);
     if (!userPayload) {
-      return errorResponse("Non authentifié", 401);
+      return withCors(errorResponse("Non authentifié", 401));
     }
 
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
 
     const whereClause: any = {
-      userId: userPayload.userId,
+      userId: Number(userPayload.userId), // conversion ici
     };
 
     if (
@@ -56,10 +69,10 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    return successResponse(tasks);
+    return withCors(successResponse(tasks));
   } catch (error) {
     console.error("Erreur lors de la récupération des tâches:", error);
-    return errorResponse("Erreur interne du serveur", 500);
+    return withCors(errorResponse("Erreur interne du serveur", 500));
   }
 }
 
@@ -68,7 +81,7 @@ export async function POST(request: NextRequest) {
   try {
     const userPayload = getUserFromRequest(request);
     if (!userPayload) {
-      return errorResponse("Non authentifié", 401);
+      return withCors(errorResponse("Non authentifié", 401));
     }
 
     const body = await request.json();
@@ -92,11 +105,10 @@ export async function POST(request: NextRequest) {
       priority,
       category,
       type,
-      userId: userPayload.userId,
+      userId: Number(userPayload.userId), // conversion ici
       sendNotif,
     };
 
-    // Ajout conditionnel des champs selon la catégorie
     if (category === "DAILY") {
       data.dailyStartTime = dailyStartTime ? new Date(dailyStartTime) : null;
       data.dailyEndTime = dailyEndTime ? new Date(dailyEndTime) : null;
@@ -116,12 +128,17 @@ export async function POST(request: NextRequest) {
 
     const task = await prisma.task.create({ data });
 
-    return successResponse(task, "Tâche créée avec succès");
+    return withCors(successResponse(task, "Tâche créée avec succès"));
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return errorResponse(error.errors[0].message, 400);
+      return withCors(errorResponse(error.errors[0].message, 400));
     }
     console.log("Erreur lors de la création de la tâche:", error);
-    return errorResponse("Erreur interne du serveur", 500);
+    return withCors(errorResponse("Erreur interne du serveur", 500));
   }
+}
+
+// Handler OPTIONS pour le préflight CORS
+export async function OPTIONS() {
+  return withCors(new NextResponse(null, { status: 204 }));
 }

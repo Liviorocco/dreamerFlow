@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUserFromRequest } from "@/lib/auth";
 import { successResponse, errorResponse } from "@/lib/api-response";
@@ -14,11 +14,26 @@ const updateTaskSchema = z.object({
   dueDate: z.string().datetime().optional(),
   dailyStartTime: z.string().datetime().optional(),
   dailyEndTime: z.string().datetime().optional(),
-  weeklyDays: z.array(z.number().int().min(0).max(6)).optional(), // 0 = dimanche, 6 = samedi
+  weeklyDays: z.array(z.number().int().min(0).max(6)).optional(),
   monthlyWeeks: z.array(z.number().int().min(1).max(4)).optional(),
   yearlyMonths: z.array(z.number().int().min(1).max(12)).optional(),
   sendNotif: z.boolean().optional(),
 });
+
+// Fonction utilitaire pour ajouter les headers CORS
+function withCors(response: NextResponse) {
+  response.headers.set("Access-Control-Allow-Origin", "*");
+  response.headers.set(
+    "Access-Control-Allow-Methods",
+    "GET,POST,PUT,PATCH,DELETE,OPTIONS"
+  );
+  response.headers.set(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization"
+  );
+  response.headers.set("Access-Control-Allow-Credentials", "true");
+  return response;
+}
 
 export async function PUT(
   request: NextRequest,
@@ -27,11 +42,11 @@ export async function PUT(
   try {
     const userPayload = getUserFromRequest(request);
     if (!userPayload) {
-      return errorResponse("Non authentifié", 401);
+      return withCors(errorResponse("Non authentifié", 401));
     }
 
     const taskId = parseInt(params.id);
-    if (isNaN(taskId)) return errorResponse("ID invalide", 400);
+    if (isNaN(taskId)) return withCors(errorResponse("ID invalide", 400));
 
     const body = await request.json();
     const updateData = updateTaskSchema.parse(body);
@@ -41,7 +56,7 @@ export async function PUT(
     });
 
     if (!existingTask) {
-      return errorResponse("Tâche non trouvée", 404);
+      return withCors(errorResponse("Tâche non trouvée", 404));
     }
 
     const task = await prisma.task.update({
@@ -60,13 +75,13 @@ export async function PUT(
       },
     });
 
-    return successResponse(task, "Tâche mise à jour avec succès");
+    return withCors(successResponse(task, "Tâche mise à jour avec succès"));
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return errorResponse(error.errors[0].message, 400);
+      return withCors(errorResponse(error.errors[0].message, 400));
     }
     console.error("Erreur PUT:", error);
-    return errorResponse("Erreur interne du serveur", 500);
+    return withCors(errorResponse("Erreur interne du serveur", 500));
   }
 }
 
@@ -77,25 +92,30 @@ export async function DELETE(
   try {
     const userPayload = getUserFromRequest(request);
     if (!userPayload) {
-      return errorResponse("Non authentifié", 401);
+      return withCors(errorResponse("Non authentifié", 401));
     }
 
     const taskId = parseInt(params.id);
-    if (isNaN(taskId)) return errorResponse("ID invalide", 400);
+    if (isNaN(taskId)) return withCors(errorResponse("ID invalide", 400));
 
     const existingTask = await prisma.task.findFirst({
       where: { id: taskId, userId: +userPayload.userId },
     });
 
     if (!existingTask) {
-      return errorResponse("Tâche non trouvée", 404);
+      return withCors(errorResponse("Tâche non trouvée", 404));
     }
 
     await prisma.task.delete({ where: { id: +taskId } });
 
-    return successResponse(null, "Tâche supprimée avec succès");
+    return withCors(successResponse(null, "Tâche supprimée avec succès"));
   } catch (error) {
     console.error("Erreur DELETE:", error);
-    return errorResponse("Erreur interne du serveur", 500);
+    return withCors(errorResponse("Erreur interne du serveur", 500));
   }
+}
+
+// Handler OPTIONS pour le préflight CORS
+export async function OPTIONS() {
+  return withCors(new NextResponse(null, { status: 204 }));
 }

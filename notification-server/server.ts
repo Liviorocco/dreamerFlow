@@ -104,19 +104,12 @@ async function checkAndSendNotifications() {
     }
 
     if (task.category === "YEARLY" && task.yearlyMonths) {
-      console.log("atooooooo");
-
       const months: number[] = task.yearlyMonths as any;
       const currentMonth = now.getMonth() + 1; // getMonth() est 0-indexé
       if (months.includes(currentMonth)) {
-        console.log("amty volana ty");
-
         // Notifie le 1er du mois concerné à 11h00
-        console.log("aaaaaaaa", now.getDate());
 
         if (now.getDate() === 15) {
-          console.log("19 volana ty");
-
           const notifyTime = setHours(
             setMinutes(new Date(now.getFullYear(), now.getMonth(), 15), 30),
             8
@@ -129,7 +122,6 @@ async function checkAndSendNotifications() {
                 8
               )
           ) {
-            console.log("tokony lasa ny notif");
             shouldNotify = true;
           }
         }
