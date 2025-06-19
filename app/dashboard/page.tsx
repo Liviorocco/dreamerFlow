@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { apiClient } from "@/lib/api-client";
@@ -59,6 +59,7 @@ export default function Dashboard() {
   const [highlightedTaskId, setHighlightedTaskId] = useState<number | null>(
     null
   );
+  const notifMenuRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
   const tabsConfig = [
@@ -88,6 +89,23 @@ export default function Dashboard() {
     },
     { value: "WISH", label: "Souhaits", icon: Star, color: "text-yellow-600" },
   ];
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        notifMenuRef.current &&
+        !notifMenuRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    }
+    if (open) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -328,7 +346,10 @@ export default function Dashboard() {
                   )}
                 </button>
                 {open && (
-                  <div className="absolute right-2 top-2 w-96 bg-white shadow-lg rounded-lg z-50 max-h-96 overflow-y-auto border">
+                  <div
+                    ref={notifMenuRef}
+                    className="absolute right-2 top-2 w-96 bg-white shadow-lg rounded-lg z-50 max-h-96 overflow-y-auto border"
+                  >
                     <div className="p-2  font-semibold">Notifications</div>
                     {listNotifications.length === 0 ? (
                       <div className="p-4 text-gray-500 text-sm">
