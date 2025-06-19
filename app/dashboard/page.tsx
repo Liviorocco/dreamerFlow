@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { apiClient } from "@/lib/api-client";
@@ -53,8 +53,12 @@ export default function Dashboard() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [notifCount, setNotifCount] = useState(0);
+  const [notifCount, setNotifCount] = useState<number>(0);
+  const [listNotifications, setListNotifications] = useState<any[]>([]);
+  const [open, setOpen] = useState(false);
   const router = useRouter();
+
+  const bellRef = useRef<HTMLButtonElement>(null);
 
   const tabsConfig = [
     {
@@ -104,11 +108,30 @@ export default function Dashboard() {
     }
   }, [user && user.id, newNotif]);
 
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (bellRef.current && !bellRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    if (open) document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [open]);
+
+  type NotificationsResponse = {
+    unreadCount: number;
+    notifications: any[];
+  };
+
   const loadNotifications = async (userId: number) => {
     try {
       const response = await apiClient.getNotifications(userId);
-      if (response.success && Array.isArray(response.data)) {
-        setNotifCount(response.data.length);
+      if (response.success && response.data) {
+        const data = response.data as NotificationsResponse;
+
+        // Count unread notifications (assuming each notification has an 'isRead' property)
+        setListNotifications(data.notifications);
+        setNotifCount(data.unreadCount || 0);
       }
     } catch (error) {
       console.error("Error loading notifications:", error);
@@ -292,7 +315,11 @@ export default function Dashboard() {
               </div>
 
               <div className="flex items-center space-x-4">
-                <button className="relative">
+                <button
+                  className="relative"
+                  ref={bellRef}
+                  onClick={() => setOpen((v) => !v)}
+                >
                   <Bell className="w-6 h-6 text-gray-700" />
                   {notifCount > 0 && (
                     <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full px-1.5 py-0.5">
@@ -300,6 +327,35 @@ export default function Dashboard() {
                     </span>
                   )}
                 </button>
+                {open && (
+                  <div className="absolute right-0 mt-2 w-80 bg-white shadow-lg rounded-lg z-50 max-h-96 overflow-y-auto border">
+                    <div className="p-4 border-b font-semibold">
+                      Notifications
+                    </div>
+                    {listNotifications.length === 0 ? (
+                      <div className="p-4 text-gray-500 text-sm">
+                        Aucune notification
+                      </div>
+                    ) : (
+                      listNotifications.map((notif) => (
+                        <div
+                          key={notif.id}
+                          className={`px-4 py-3 text-sm border-b last:border-b-0 cursor-pointer transition ${
+                            !notif.read
+                              ? "bg-blue-50 text-blue-900 font-semibold"
+                              : "bg-white text-gray-700"
+                          }`}
+                          // Ajoute ici un onClick pour marquer comme lu si tu veux
+                        >
+                          {notif.message}
+                          <div className="text-xs text-gray-400 mt-1">
+                            {new Date(notif.createdAt).toLocaleString("fr-FR")}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
                 <div className="hidden sm:flex items-center space-x-2 text-sm text-gray-600">
                   <span>Bienvenue,</span>
                   <span className="font-medium">{user.name || user.email}</span>

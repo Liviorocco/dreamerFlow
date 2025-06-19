@@ -14,13 +14,14 @@ export async function GET(request: NextRequest) {
     const onlyUnread = searchParams.get("unread");
 
     const whereClause: any = {
-      userId: userPayload.userId,
+      userId: Number(userPayload.userId),
     };
 
     if (onlyUnread === "true") {
       whereClause.read = false;
     }
 
+    // Récupère les notifications
     const notifications = await prisma.notification.findMany({
       where: whereClause,
       orderBy: {
@@ -29,7 +30,18 @@ export async function GET(request: NextRequest) {
       take: 20,
     });
 
-    return successResponse(notifications);
+    // Récupère le nombre de notifications non lues
+    const unreadCount = await prisma.notification.count({
+      where: {
+        userId: +userPayload.userId,
+        read: false,
+      },
+    });
+
+    return successResponse({
+      notifications,
+      unreadCount,
+    });
   } catch (error) {
     console.error("Erreur lors de la récupération des notifications:", error);
     return errorResponse("Erreur interne du serveur", 500);
