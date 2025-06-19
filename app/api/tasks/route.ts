@@ -78,7 +78,6 @@ export async function POST(request: NextRequest) {
       priority,
       category,
       type,
-      dueDate,
       dailyStartTime,
       dailyEndTime,
       weeklyDays,
@@ -93,7 +92,6 @@ export async function POST(request: NextRequest) {
       priority,
       category,
       type,
-      dueDate: dueDate ? new Date(dueDate) : null,
       userId: userPayload.userId,
       sendNotif,
     };

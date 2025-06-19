@@ -180,7 +180,6 @@ export default function Dashboard() {
     try {
       const response = await apiClient.updateTask(id, {
         ...updates,
-        dueDate: new Date(updates.dueDate).toISOString(),
         completed: !!updates.completed,
       });
       if (response.success && response.data) {

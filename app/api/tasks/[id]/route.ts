@@ -48,7 +48,6 @@ export async function PUT(
       where: { id: taskId },
       data: {
         ...updateData,
-        dueDate: updateData.dueDate ? new Date(updateData.dueDate) : null,
         dailyStartTime: updateData.dailyStartTime
           ? new Date(updateData.dailyStartTime)
           : undefined,

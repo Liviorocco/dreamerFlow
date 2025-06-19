@@ -82,7 +82,6 @@ export function TaskDialog({
       description: "",
       priority: "MEDIUM",
       type: "TODO",
-      dueDate: "",
       dailyStartTime: "",
       dailyEndTime: "",
       weeklyDays: [],
@@ -102,7 +101,6 @@ export function TaskDialog({
         description: task.description || "",
         priority: task.priority,
         type: task.type,
-        dueDate: task.dueDate?.split("T")[0] || "",
         dailyStartTime: task.dailyStartTime?.split("T")[1]?.slice(0, 5) || "",
         dailyEndTime: task.dailyEndTime?.split("T")[1]?.slice(0, 5) || "",
         weeklyDays: task.weeklyDays || [],
@@ -116,7 +114,6 @@ export function TaskDialog({
         description: "",
         priority: "MEDIUM",
         type: "TODO",
-        dueDate: "",
         dailyStartTime: "",
         dailyEndTime: "",
         weeklyDays: [],
@@ -146,7 +143,6 @@ export function TaskDialog({
       const payload: any = {
         ...data,
         category,
-        dueDate: data.dueDate || undefined,
         dailyStartTime: data.dailyStartTime || undefined,
         dailyEndTime: data.dailyEndTime || undefined,
       };
@@ -379,19 +375,6 @@ export function TaskDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="dueDate">Date d'échéance</Label>
-            <div className="relative">
-              <Input
-                id="dueDate"
-                type="date"
-                {...register("dueDate")}
-                className="transition-all duration-200 focus:ring-2 focus:ring-blue-500"
-              />
-              <CalendarDays className="absolute right-3 top-3 h-4 w-4 text-gray-400 pointer-events-none" />
-            </div>
           </div>
 
           <div className="flex items-center space-x-2">
