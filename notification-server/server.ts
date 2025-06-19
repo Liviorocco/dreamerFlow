@@ -11,6 +11,7 @@ import {
   setHours,
   setMinutes,
 } from "date-fns";
+import moment from "moment";
 
 const app = express();
 const server = http.createServer(app);
@@ -75,6 +76,12 @@ async function checkAndSendNotifications() {
     if (shouldNotify && task.userId) {
       console.log("tokony ho lasa ny notif");
 
+      const endDateTime = task.dailyEndTime
+        ? moment(task.dailyEndTime).locale("fr").format("DD/MM/YYYY HH:mm")
+        : "inconnue";
+
+      const message = `Rappel : La tâche "${task.title}" doit être terminée avant le ${endDateTime}. Veuillez la consulter.`;
+
       io.to(`user_${task.userId}`).emit("task_notification", {
         taskId: task.id,
         title: task.title,
@@ -85,7 +92,8 @@ async function checkAndSendNotifications() {
         data: {
           userId: task.userId,
           taskId: task.id,
-          message: `Notification pour la tâche ${task.title}`,
+          message,
+          taskCategory: task.category,
           read: false,
         },
       });

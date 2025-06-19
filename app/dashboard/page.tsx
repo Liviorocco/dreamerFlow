@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { apiClient } from "@/lib/api-client";
@@ -40,7 +40,7 @@ export default function Dashboard() {
   useTaskNotifications(
     user && user.id !== undefined && user.id !== null ? +user.id : undefined,
     (notif) => {
-      alert(`Notification: ${notif.title} - ${notif.message}`);
+      console.log("New notification received:", notif);
       setNewNotif(!newNotif);
     }
   );
@@ -56,9 +56,10 @@ export default function Dashboard() {
   const [notifCount, setNotifCount] = useState<number>(0);
   const [listNotifications, setListNotifications] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
+  const [highlightedTaskId, setHighlightedTaskId] = useState<number | null>(
+    null
+  );
   const router = useRouter();
-
-  const bellRef = useRef<HTMLButtonElement>(null);
 
   const tabsConfig = [
     {
@@ -108,16 +109,6 @@ export default function Dashboard() {
     }
   }, [user && user.id, newNotif]);
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (bellRef.current && !bellRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    if (open) document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open]);
-
   type NotificationsResponse = {
     unreadCount: number;
     notifications: any[];
@@ -129,7 +120,6 @@ export default function Dashboard() {
       if (response.success && response.data) {
         const data = response.data as NotificationsResponse;
 
-        // Count unread notifications (assuming each notification has an 'isRead' property)
         setListNotifications(data.notifications);
         setNotifCount(data.unreadCount || 0);
       }
@@ -286,6 +276,21 @@ export default function Dashboard() {
     setDialogOpen(true);
   };
 
+  const handleMarkAsRead = async (notif: any) => {
+    setActiveTab(notif.taskCategory);
+    setHighlightedTaskId(notif.taskId);
+
+    setTimeout(() => setHighlightedTaskId(null), 3000);
+    setOpen(false);
+
+    if (!notif.read) {
+      await apiClient.markNotificationAsRead(notif.id);
+      if (user && user.id) {
+        loadNotifications(+user.id);
+      }
+    }
+  };
+
   if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -300,7 +305,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-gray-50 ">
         {/* Header */}
         <header className="bg-white shadow-sm border-b">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -315,11 +320,7 @@ export default function Dashboard() {
               </div>
 
               <div className="flex items-center space-x-4">
-                <button
-                  className="relative"
-                  ref={bellRef}
-                  onClick={() => setOpen((v) => !v)}
-                >
+                <button className="relative" onClick={() => setOpen((v) => !v)}>
                   <Bell className="w-6 h-6 text-gray-700" />
                   {notifCount > 0 && (
                     <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full px-1.5 py-0.5">
@@ -328,10 +329,8 @@ export default function Dashboard() {
                   )}
                 </button>
                 {open && (
-                  <div className="absolute right-0 mt-2 w-80 bg-white shadow-lg rounded-lg z-50 max-h-96 overflow-y-auto border">
-                    <div className="p-4 border-b font-semibold">
-                      Notifications
-                    </div>
+                  <div className="absolute right-2 top-2 w-96 bg-white shadow-lg rounded-lg z-50 max-h-96 overflow-y-auto border">
+                    <div className="p-2  font-semibold">Notifications</div>
                     {listNotifications.length === 0 ? (
                       <div className="p-4 text-gray-500 text-sm">
                         Aucune notification
@@ -345,7 +344,7 @@ export default function Dashboard() {
                               ? "bg-blue-50 text-blue-900 font-semibold"
                               : "bg-white text-gray-700"
                           }`}
-                          // Ajoute ici un onClick pour marquer comme lu si tu veux
+                          onClick={() => handleMarkAsRead(notif)}
                         >
                           {notif.message}
                           <div className="text-xs text-gray-400 mt-1">
@@ -472,6 +471,7 @@ export default function Dashboard() {
                           onToggleComplete={(id, completed) =>
                             handleCompleteTask(id, completed)
                           }
+                          highlighted={highlightedTaskId === Number(task.id)}
                         />
                       ))}
                     </div>

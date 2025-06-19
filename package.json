@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "concurrently \"yarn next-dev\" \"yarn notif-dev\"",
+    "next-dev": "next dev",
+    "notif-dev": "yarn --cwd notification-server dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -84,6 +86,7 @@
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
-    "@types/jsonwebtoken": "^9.0.5"
+    "@types/jsonwebtoken": "^9.0.5",
+    "concurrently": "^9.1.2"
   }
 }

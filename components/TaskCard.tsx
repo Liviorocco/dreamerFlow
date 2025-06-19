@@ -28,6 +28,7 @@ interface TaskCardProps {
   onEdit: (task: Task) => void;
   onDelete: (id: string) => void;
   onToggleComplete: (id: string, completed: boolean) => void;
+  highlighted?: boolean;
 }
 
 export function TaskCard({
@@ -35,6 +36,7 @@ export function TaskCard({
   onEdit,
   onDelete,
   onToggleComplete,
+  highlighted,
 }: TaskCardProps) {
   const [isCompleting, setIsCompleting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -64,11 +66,18 @@ export function TaskCard({
         </div>
       )}
       <Card
-        className={`transition-all duration-200 hover:shadow-lg ${
-          task.completed
-            ? "bg-gray-200 border-gray-200"
-            : "bg-white hover:-translate-y-1"
-        }`}
+        className={`transition-all duration-200 hover:shadow-lg
+                      ${
+                        task.completed
+                          ? "bg-gray-200 border-gray-200"
+                          : "bg-white hover:-translate-y-1"
+                      }
+                        ${
+                          highlighted
+                            ? "ring-4 ring-blue-400 bg-blue-50 animate-pulse"
+                            : ""
+                        }
+  `}
       >
         <CardHeader className="pb-3">
           <div className="flex items-start justify-between">

@@ -87,6 +87,7 @@ model Notification {
   task      Task?    @relation(fields: [taskId], references: [id])
   taskId    Int?
   message   String
+  taskCategory String?
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
 }
