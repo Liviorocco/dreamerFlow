@@ -11,8 +11,12 @@ yarn db:generate
 
 npx prisma migrate reset 
 
+cd notification-server 
+
+yarn 
+
 # LANCEMENT DU PROJET 
 
-yarn dev
+yarn dev 
 
 
