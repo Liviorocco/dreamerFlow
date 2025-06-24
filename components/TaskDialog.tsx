@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -45,6 +46,7 @@ const taskSchema = z.object({
   weeklyDays: z.array(z.number()).optional(),
   monthlyWeeks: z.array(z.number()).optional(),
   yearlyMonths: z.array(z.number()).optional(),
+  sendNotif: z.boolean().optional(),
 });
 
 type TaskFormData = z.infer<typeof taskSchema>;
@@ -80,12 +82,12 @@ export function TaskDialog({
       description: "",
       priority: "MEDIUM",
       type: "TODO",
-      dueDate: "",
       dailyStartTime: "",
       dailyEndTime: "",
       weeklyDays: [],
       monthlyWeeks: [],
       yearlyMonths: [],
+      sendNotif: false,
     },
   });
 
@@ -99,12 +101,16 @@ export function TaskDialog({
         description: task.description || "",
         priority: task.priority,
         type: task.type,
-        dueDate: task.dueDate?.split("T")[0] || "",
-        dailyStartTime: task.dailyStartTime?.split("T")[1]?.slice(0, 5) || "",
-        dailyEndTime: task.dailyEndTime?.split("T")[1]?.slice(0, 5) || "",
+        dailyStartTime: task.dailyStartTime
+          ? task.dailyStartTime.split("T")[1]?.slice(0, 5)
+          : "",
+        dailyEndTime: task.dailyEndTime
+          ? task.dailyEndTime.split("T")[1]?.slice(0, 5)
+          : "",
         weeklyDays: task.weeklyDays || [],
         monthlyWeeks: task.monthlyWeeks || [],
         yearlyMonths: task.yearlyMonths || [],
+        sendNotif: task.sendNotif ?? false,
       });
     } else {
       reset({
@@ -112,19 +118,23 @@ export function TaskDialog({
         description: "",
         priority: "MEDIUM",
         type: "TODO",
-        dueDate: "",
         dailyStartTime: "",
         dailyEndTime: "",
         weeklyDays: [],
         monthlyWeeks: [],
         yearlyMonths: [],
+        sendNotif: false,
       });
     }
   }, [task, reset]);
 
   const toDateTime = (date: any, time: any) => {
     if (!date || !time) return undefined;
-    return new Date(`${date}T${time}:00`);
+    // date = Date object, time = "HH:mm"
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, "0");
+    const dd = String(date.getDate()).padStart(2, "0");
+    return new Date(`${yyyy}-${mm}-${dd}T${time}:00`);
   };
 
   const parseCheckboxValues = (values: any): number[] => {
@@ -141,14 +151,13 @@ export function TaskDialog({
       const payload: any = {
         ...data,
         category,
-        dueDate: data.dueDate || undefined,
         dailyStartTime: data.dailyStartTime || undefined,
         dailyEndTime: data.dailyEndTime || undefined,
       };
 
       if (category === "DAILY") {
-        payload.dailyStartTime = toDateTime(data.dueDate, data.dailyStartTime);
-        payload.dailyEndTime = toDateTime(data.dueDate, data.dailyEndTime);
+        payload.dailyStartTime = toDateTime(new Date(), data.dailyStartTime);
+        payload.dailyEndTime = toDateTime(new Date(), data.dailyEndTime);
       } else if (category === "WEEKLY") {
         payload.weeklyDays = parseCheckboxValues(data.weeklyDays);
       } else if (category === "MONTHLY") {
@@ -376,17 +385,15 @@ export function TaskDialog({
             </Select>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="dueDate">Date d'échéance</Label>
-            <div className="relative">
-              <Input
-                id="dueDate"
-                type="date"
-                {...register("dueDate")}
-                className="transition-all duration-200 focus:ring-2 focus:ring-blue-500"
-              />
-              <CalendarDays className="absolute right-3 top-3 h-4 w-4 text-gray-400 pointer-events-none" />
-            </div>
+          <div className="flex items-center space-x-2">
+            <Label htmlFor="sendNotif">Recevoir une notification</Label>
+            <Switch
+              id="sendNotif"
+              checked={watch("sendNotif")}
+              onCheckedChange={(checked) =>
+                setValue("sendNotif", checked, { shouldDirty: true })
+              }
+            />
           </div>
 
           {renderCategoryFields()}

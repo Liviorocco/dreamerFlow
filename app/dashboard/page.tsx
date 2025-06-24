@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { apiClient } from "@/lib/api-client";
-import { Task, CreateTaskData } from "@/types/task";
+import { Task } from "@/types/task";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -26,14 +26,26 @@ import {
   CalendarRange,
   Star,
   User,
+  Bell,
 } from "lucide-react";
 import { toast } from "sonner";
 import { showCustomToast } from "@/components/ui/custom-toast";
 import ProgressBar from "@/components/ui/progressbar";
 import Loader from "@/components/ui/Loader";
+import { useTaskNotifications } from "@/hooks/useTaskNotification";
 
 export default function Dashboard() {
   const { user, logout, loading: authLoading } = useAuth();
+
+  useTaskNotifications(
+    user && user.id !== undefined && user.id !== null ? +user.id : undefined,
+    (notif) => {
+      console.log("New notification received:", notif);
+      setNewNotif(!newNotif);
+    }
+  );
+
+  const [newNotif, setNewNotif] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [completedTasks, setCompletedTasks] = useState<Task[]>([]);
   const [activeTab, setActiveTab] = useState("DAILY");
@@ -41,6 +53,13 @@ export default function Dashboard() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [notifCount, setNotifCount] = useState<number>(0);
+  const [listNotifications, setListNotifications] = useState<any[]>([]);
+  const [open, setOpen] = useState(false);
+  const [highlightedTaskId, setHighlightedTaskId] = useState<number | null>(
+    null
+  );
+  const notifMenuRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
   const tabsConfig = [
@@ -72,6 +91,23 @@ export default function Dashboard() {
   ];
 
   useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        notifMenuRef.current &&
+        !notifMenuRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    }
+    if (open) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [open]);
+
+  useEffect(() => {
     if (!authLoading && !user) {
       router.push("/auth");
       return;
@@ -84,6 +120,31 @@ export default function Dashboard() {
   useEffect(() => {
     loadTasks(activeTab);
   }, [activeTab]);
+
+  useEffect(() => {
+    if (user && user.id) {
+      loadNotifications(+user.id);
+    }
+  }, [user && user.id, newNotif]);
+
+  type NotificationsResponse = {
+    unreadCount: number;
+    notifications: any[];
+  };
+
+  const loadNotifications = async (userId: number) => {
+    try {
+      const response = await apiClient.getNotifications(userId);
+      if (response.success && response.data) {
+        const data = response.data as NotificationsResponse;
+
+        setListNotifications(data.notifications);
+        setNotifCount(data.unreadCount || 0);
+      }
+    } catch (error) {
+      console.error("Error loading notifications:", error);
+    }
+  };
 
   const loadTasks = async (params?: any, withLoading: boolean = true) => {
     try {
@@ -137,7 +198,6 @@ export default function Dashboard() {
     try {
       const response = await apiClient.updateTask(id, {
         ...updates,
-        dueDate: new Date(updates.dueDate).toISOString(),
         completed: !!updates.completed,
       });
       if (response.success && response.data) {
@@ -233,6 +293,21 @@ export default function Dashboard() {
     setDialogOpen(true);
   };
 
+  const handleMarkAsRead = async (notif: any) => {
+    setActiveTab(notif.taskCategory);
+    setHighlightedTaskId(notif.taskId);
+
+    setTimeout(() => setHighlightedTaskId(null), 3000);
+    setOpen(false);
+
+    if (!notif.read) {
+      await apiClient.markNotificationAsRead(notif.id);
+      if (user && user.id) {
+        loadNotifications(+user.id);
+      }
+    }
+  };
+
   if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -247,7 +322,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-gray-50 ">
         {/* Header */}
         <header className="bg-white shadow-sm border-b">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -262,6 +337,44 @@ export default function Dashboard() {
               </div>
 
               <div className="flex items-center space-x-4">
+                <button className="relative" onClick={() => setOpen((v) => !v)}>
+                  <Bell className="w-6 h-6 text-gray-700" />
+                  {notifCount > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full px-1.5 py-0.5">
+                      {notifCount}
+                    </span>
+                  )}
+                </button>
+                {open && (
+                  <div
+                    ref={notifMenuRef}
+                    className="absolute right-2 top-2 w-96 bg-white shadow-lg rounded-lg z-50 max-h-96 overflow-y-auto border"
+                  >
+                    <div className="p-2  font-semibold">Notifications</div>
+                    {listNotifications.length === 0 ? (
+                      <div className="p-4 text-gray-500 text-sm">
+                        Aucune notification
+                      </div>
+                    ) : (
+                      listNotifications.map((notif) => (
+                        <div
+                          key={notif.id}
+                          className={`px-4 py-3 text-sm border-b last:border-b-0 cursor-pointer transition ${
+                            !notif.read
+                              ? "bg-blue-50 text-blue-900 font-semibold"
+                              : "bg-white text-gray-700"
+                          }`}
+                          onClick={() => handleMarkAsRead(notif)}
+                        >
+                          {notif.message}
+                          <div className="text-xs text-gray-400 mt-1">
+                            {new Date(notif.createdAt).toLocaleString("fr-FR")}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
                 <div className="hidden sm:flex items-center space-x-2 text-sm text-gray-600">
                   <span>Bienvenue,</span>
                   <span className="font-medium">{user.name || user.email}</span>
@@ -363,11 +476,11 @@ export default function Dashboard() {
                     </Card>
                   ) : (
                     <div
-                      className={`flex flex-col gap-4 ${
-                        tasks.length > 3
-                          ? "max-h-[450px] overflow-y-auto pr-2"
-                          : ""
-                      }`}
+                      className={`flex flex-col gap-4 overflow-y-auto pr-2`}
+                      style={{
+                        maxHeight: "calc(100vh - 385px)",
+                        height: "calc(100vh - 385px)",
+                      }}
                     >
                       {tasks.map((task) => (
                         <TaskCard
@@ -378,6 +491,7 @@ export default function Dashboard() {
                           onToggleComplete={(id, completed) =>
                             handleCompleteTask(id, completed)
                           }
+                          highlighted={highlightedTaskId === Number(task.id)}
                         />
                       ))}
                     </div>

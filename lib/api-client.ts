@@ -1,6 +1,12 @@
-import { ApiResponse, User, Task, CreateTaskData, UpdateTaskData } from '@/types/task';
+import {
+  ApiResponse,
+  User,
+  Task,
+  CreateTaskData,
+  UpdateTaskData,
+} from "@/types/task";
 
-const API_BASE = '/api';
+const API_BASE = "/api";
 
 class ApiClient {
   private async request<T>(
@@ -10,7 +16,7 @@ class ApiClient {
     const url = `${API_BASE}${endpoint}`;
     const config: RequestInit = {
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         ...options.headers,
       },
       ...options,
@@ -21,62 +27,73 @@ class ApiClient {
       const data = await response.json();
       return data;
     } catch (error) {
-      console.error('API Error:', error);
+      console.error("API Error:", error);
       return {
         success: false,
-        error: 'Erreur de connexion au serveur',
+        error: "Erreur de connexion au serveur",
       };
     }
   }
 
   // Auth methods
   async register(email: string, password: string, name?: string) {
-    return this.request<{ user: User; token: string }>('/auth/register', {
-      method: 'POST',
+    return this.request<{ user: User; token: string }>("/auth/register", {
+      method: "POST",
       body: JSON.stringify({ email, password, name }),
     });
   }
 
   async login(email: string, password: string) {
-    return this.request<{ user: User; token: string }>('/auth/login', {
-      method: 'POST',
+    return this.request<{ user: User; token: string }>("/auth/login", {
+      method: "POST",
       body: JSON.stringify({ email, password }),
     });
   }
 
   async logout() {
-    return this.request('/auth/logout', {
-      method: 'POST',
+    return this.request("/auth/logout", {
+      method: "POST",
     });
   }
 
   async getCurrentUser() {
-    return this.request<User>('/auth/me');
+    return this.request<User>("/auth/me");
   }
 
   // Task methods
   async getTasks(category?: string) {
-    const params = category ? `?category=${category}` : '';
+    const params = category ? `?category=${category}` : "";
     return this.request<Task[]>(`/tasks${params}`);
   }
 
   async createTask(taskData: CreateTaskData) {
-    return this.request<Task>('/tasks', {
-      method: 'POST',
+    return this.request<Task>("/tasks", {
+      method: "POST",
       body: JSON.stringify(taskData),
     });
   }
 
   async updateTask(id: string, updates: UpdateTaskData) {
     return this.request<Task>(`/tasks/${id}`, {
-      method: 'PUT',
+      method: "PUT",
       body: JSON.stringify(updates),
     });
   }
 
   async deleteTask(id: string) {
     return this.request(`/tasks/${id}`, {
-      method: 'DELETE',
+      method: "DELETE",
+    });
+  }
+
+  async getNotifications(userId: number) {
+    const params = userId ? `?userId=${userId}` : "";
+    return this.request(`/notification${params}`);
+  }
+
+  async markNotificationAsRead(notificationId: number) {
+    return this.request(`/notification/${notificationId}`, {
+      method: "PATCH",
     });
   }
 }

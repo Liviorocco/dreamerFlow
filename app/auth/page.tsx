@@ -1,43 +1,49 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/hooks/use-auth';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { CheckCircle, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CheckCircle, AlertCircle, Eye, EyeOff } from "lucide-react";
 
 export default function AuthPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [name, setName] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const { user, login, register } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
     if (user) {
-      router.push('/dashboard');
+      router.push("/dashboard");
     }
   }, [user, router]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
+    setError("");
 
     const success = await login(email, password);
     if (success) {
-      router.push('/dashboard');
+      router.push("/dashboard");
     } else {
-      setError('Email ou mot de passe incorrect');
+      setError("Email ou mot de passe incorrect");
     }
     setLoading(false);
   };
@@ -45,25 +51,25 @@ export default function AuthPage() {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
+    setError("");
 
     if (password !== confirmPassword) {
-      setError('Les mots de passe ne correspondent pas');
+      setError("Les mots de passe ne correspondent pas");
       setLoading(false);
       return;
     }
 
     if (password.length < 6) {
-      setError('Le mot de passe doit contenir au moins 6 caractères');
+      setError("Le mot de passe doit contenir au moins 6 caractères");
       setLoading(false);
       return;
     }
 
     const success = await register(email, password, name);
     if (success) {
-      router.push('/dashboard');
+      router.push("/dashboard");
     } else {
-      setError('Erreur lors de l\'inscription');
+      setError("Erreur lors de l'inscription");
     }
     setLoading(false);
   };
@@ -75,7 +81,9 @@ export default function AuthPage() {
           <div className="inline-flex items-center justify-center w-12 h-12 bg-blue-100 rounded-full mb-4 mx-auto">
             <CheckCircle className="w-6 h-6 text-blue-600" />
           </div>
-          <CardTitle className="text-2xl font-bold text-gray-900">TaskFlow</CardTitle>
+          <CardTitle className="text-2xl font-bold text-gray-900">
+            TaskFlow
+          </CardTitle>
           <CardDescription className="text-gray-600">
             Connectez-vous à votre compte ou créez-en un nouveau
           </CardDescription>
@@ -119,7 +127,7 @@ export default function AuthPage() {
                   <div className="relative">
                     <Input
                       id="signin-password"
-                      type={showPassword ? 'text' : 'password'}
+                      type={showPassword ? "text" : "password"}
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -141,12 +149,12 @@ export default function AuthPage() {
                     </Button>
                   </div>
                 </div>
-                <Button 
-                  type="submit" 
-                  className="w-full bg-blue-600 hover:bg-blue-700 transition-all duration-200 transform hover:scale-[1.02]" 
+                <Button
+                  type="submit"
+                  className="w-full bg-blue-600 hover:bg-blue-700 transition-all duration-200 transform hover:scale-[1.02]"
                   disabled={loading}
                 >
-                  {loading ? 'Connexion...' : 'Se connecter'}
+                  {loading ? "Connexion..." : "Se connecter"}
                 </Button>
               </form>
             </TabsContent>
@@ -181,7 +189,7 @@ export default function AuthPage() {
                   <div className="relative">
                     <Input
                       id="signup-password"
-                      type={showPassword ? 'text' : 'password'}
+                      type={showPassword ? "text" : "password"}
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -204,7 +212,9 @@ export default function AuthPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="confirm-password">Confirmer le mot de passe</Label>
+                  <Label htmlFor="confirm-password">
+                    Confirmer le mot de passe
+                  </Label>
                   <Input
                     id="confirm-password"
                     type="password"
@@ -215,12 +225,12 @@ export default function AuthPage() {
                     className="transition-all duration-200 focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
-                <Button 
-                  type="submit" 
-                  className="w-full bg-blue-600 hover:bg-blue-700 transition-all duration-200 transform hover:scale-[1.02]" 
+                <Button
+                  type="submit"
+                  className="w-full bg-blue-600 hover:bg-blue-700 transition-all duration-200 transform hover:scale-[1.02]"
                   disabled={loading}
                 >
-                  {loading ? 'Inscription...' : 'S\'inscrire'}
+                  {loading ? "Inscription..." : "S'inscrire"}
                 </Button>
               </form>
             </TabsContent>
@@ -229,7 +239,7 @@ export default function AuthPage() {
           <div className="mt-6 text-center">
             <Button
               variant="ghost"
-              onClick={() => router.push('/')}
+              onClick={() => router.push("/")}
               className="text-sm text-gray-600 hover:text-gray-900"
             >
               ← Retour à l'accueil

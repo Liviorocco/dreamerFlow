@@ -1,0 +1,14 @@
+{
+  "appName": "TaskFlow",
+  "authTitle": "Log in to your account or create a new one",
+  "loginTab": "Login",
+  "registerTab": "Register",
+  "name": "Name (optional)",
+  "yourName": "Your name",
+  "email": "Email",
+  "password": "Password",
+  "confirmPassword": "Confirm password",
+  "loginButton": "Log in",
+  "registerButton": "Sign up",
+  "backHome": "← Back to home"
+}
