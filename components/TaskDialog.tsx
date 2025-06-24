@@ -101,8 +101,12 @@ export function TaskDialog({
         description: task.description || "",
         priority: task.priority,
         type: task.type,
-        dailyStartTime: task.dailyStartTime?.split("T")[1]?.slice(0, 5) || "",
-        dailyEndTime: task.dailyEndTime?.split("T")[1]?.slice(0, 5) || "",
+        dailyStartTime: task.dailyStartTime
+          ? task.dailyStartTime.split("T")[1]?.slice(0, 5)
+          : "",
+        dailyEndTime: task.dailyEndTime
+          ? task.dailyEndTime.split("T")[1]?.slice(0, 5)
+          : "",
         weeklyDays: task.weeklyDays || [],
         monthlyWeeks: task.monthlyWeeks || [],
         yearlyMonths: task.yearlyMonths || [],
@@ -126,7 +130,11 @@ export function TaskDialog({
 
   const toDateTime = (date: any, time: any) => {
     if (!date || !time) return undefined;
-    return new Date(`${date}T${time}:00`);
+    // date = Date object, time = "HH:mm"
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, "0");
+    const dd = String(date.getDate()).padStart(2, "0");
+    return new Date(`${yyyy}-${mm}-${dd}T${time}:00`);
   };
 
   const parseCheckboxValues = (values: any): number[] => {
@@ -148,8 +156,8 @@ export function TaskDialog({
       };
 
       if (category === "DAILY") {
-        payload.dailyStartTime = toDateTime(data.dueDate, data.dailyStartTime);
-        payload.dailyEndTime = toDateTime(data.dueDate, data.dailyEndTime);
+        payload.dailyStartTime = toDateTime(new Date(), data.dailyStartTime);
+        payload.dailyEndTime = toDateTime(new Date(), data.dailyEndTime);
       } else if (category === "WEEKLY") {
         payload.weeklyDays = parseCheckboxValues(data.weeklyDays);
       } else if (category === "MONTHLY") {
