@@ -59,19 +59,22 @@ export async function PUT(
       return withCors(errorResponse("Tâche non trouvée", 404));
     }
 
+    // Exclure dueDate de updateData
+    const { dueDate, ...otherData } = updateData;
+
     const task = await prisma.task.update({
       where: { id: taskId },
       data: {
-        ...updateData,
-        dailyStartTime: updateData.dailyStartTime
-          ? new Date(updateData.dailyStartTime)
+        ...otherData,
+        dailyStartTime: otherData.dailyStartTime
+          ? new Date(otherData.dailyStartTime)
           : undefined,
-        dailyEndTime: updateData.dailyEndTime
-          ? new Date(updateData.dailyEndTime)
+        dailyEndTime: otherData.dailyEndTime
+          ? new Date(otherData.dailyEndTime)
           : undefined,
-        weeklyDays: updateData.weeklyDays ?? undefined,
-        monthlyWeeks: updateData.monthlyWeeks ?? undefined,
-        yearlyMonths: updateData.yearlyMonths ?? undefined,
+        weeklyDays: otherData.weeklyDays ?? undefined,
+        monthlyWeeks: otherData.monthlyWeeks ?? undefined,
+        yearlyMonths: otherData.yearlyMonths ?? undefined,
       },
     });
 
@@ -80,6 +83,8 @@ export async function PUT(
     if (error instanceof z.ZodError) {
       return withCors(errorResponse(error.errors[0].message, 400));
     }
+    console.log("Errrrrrrrrrrrrrr:", error);
+
     console.error("Erreur PUT:", error);
     return withCors(errorResponse("Erreur interne du serveur", 500));
   }
