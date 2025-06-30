@@ -224,20 +224,39 @@ export default function Dashboard() {
     }
   };
 
-  const handleCompleteTask = async (id: string, completed: boolean) => {
+  const handleCompleteTask = async (
+    id: string,
+    completed: boolean,
+    task: any
+  ) => {
     try {
       const response = await apiClient.updateTask(id, {
         completed,
       });
+
+      console.log("task", task.category);
+
       if (response.success && response.data) {
         setTasks((prev) =>
           prev.map((task) => (task.id === id ? response.data! : task))
         );
         loadTasks(activeTab, false);
-        showCustomToast({
-          message: "Tâche mise à jour avec succès!",
-          type: "success",
-        });
+        if (task.category !== "WISH") {
+          showCustomToast({
+            message: "Tâche mise à jour avec succès!",
+            type: "success",
+          });
+        } else if (task.category === "WISH" && task.completed === false) {
+          showCustomToast({
+            message: "Félicitations, un de vos rêves fut réalisés",
+            type: "success",
+          });
+        } else if (task.category === "WISH" && task.completed === true) {
+          showCustomToast({
+            message: "Tu y étais presque… et c’est déjà énorme.",
+            type: "success",
+          });
+        }
       }
     } catch (error) {
       showCustomToast({
@@ -489,7 +508,7 @@ export default function Dashboard() {
                           onEdit={openEditDialog}
                           onDelete={handleDeleteTask}
                           onToggleComplete={(id, completed) =>
-                            handleCompleteTask(id, completed)
+                            handleCompleteTask(id, completed, task)
                           }
                           highlighted={highlightedTaskId === Number(task.id)}
                         />

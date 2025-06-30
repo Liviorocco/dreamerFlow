@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get("category");
 
     const whereClause: any = {
-      userId: Number(userPayload.userId), // conversion ici
+      userId: Number(userPayload.userId),
     };
 
     if (
@@ -62,12 +62,63 @@ export async function GET(request: NextRequest) {
       whereClause.category = category;
     }
 
-    const tasks = await prisma.task.findMany({
+    // Définir l’ordre SQL initial selon la catégorie
+    let orderBy: any = { createdAt: "desc" };
+
+    switch (category) {
+      case "DAILY":
+        orderBy = [{ dailyStartTime: "asc" }, { createdAt: "desc" }];
+        break;
+      case "WISH":
+        orderBy = [{ priority: "desc" }, { createdAt: "desc" }];
+        break;
+    }
+
+    let tasks = await prisma.task.findMany({
       where: whereClause,
-      orderBy: {
-        createdAt: "desc",
-      },
+      orderBy: Array.isArray(orderBy) ? orderBy : [orderBy],
     });
+
+    // 🔧 Fonction utilitaire pour extraire le min d’un champ JSON
+    const getMinJsonNumber = (
+      field: unknown,
+      transformFn?: (val: number) => number
+    ): number => {
+      if (!Array.isArray(field)) return 999;
+      const numbers = field.map(Number);
+      return Math.min(...(transformFn ? numbers.map(transformFn) : numbers));
+    };
+
+    // 🔁 Transformation spéciale pour que Dimanche (0) vienne après Samedi (6)
+    const normalizeDay = (d: number) => (d === 0 ? 7 : d);
+
+    // 🔽 Tri JS pour WEEKLY
+    if (category === "WEEKLY") {
+      tasks.sort((a, b) => {
+        return (
+          getMinJsonNumber(a.weeklyDays, normalizeDay) -
+          getMinJsonNumber(b.weeklyDays, normalizeDay)
+        );
+      });
+    }
+
+    // 🔽 Tri JS pour MONTHLY
+    if (category === "MONTHLY") {
+      tasks.sort((a, b) => {
+        return (
+          getMinJsonNumber(a.monthlyWeeks) - getMinJsonNumber(b.monthlyWeeks)
+        );
+      });
+    }
+
+    // 🔽 Tri JS pour YEARLY
+    if (category === "YEARLY") {
+      tasks.sort((a, b) => {
+        return (
+          getMinJsonNumber(a.yearlyMonths) - getMinJsonNumber(b.yearlyMonths)
+        );
+      });
+    }
 
     return withCors(successResponse(tasks));
   } catch (error) {

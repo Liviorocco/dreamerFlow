@@ -22,6 +22,11 @@ import { PacmanLoader, PropagateLoader } from "react-spinners";
 import { getTypeTaskLabel } from "@/constants/typetaskoptions";
 import { getPriorityDetails } from "@/constants/priorityOptions";
 import { formatDate, formatTime } from "@/helpers/formatDate";
+import {
+  getMonthlyWeeksLabel,
+  getWeeklyDaysLabel,
+  getYearlyMonthsLabel,
+} from "@/constants/renderConstant";
 
 interface TaskCardProps {
   task: Task;
@@ -178,12 +183,13 @@ export function TaskCard({
                 {getPriorityDetails(task.priority).label}
               </Badge>
 
-              {task.dailyStartTime && task.dailyEndTime && (
+              {task.dailyStartTime && (
                 <div className="flex items-center space-x-1 text-sm text-gray-500">
                   <Clock className="h-3 w-3" />
                   <span>
-                    {formatTime(task.dailyStartTime)} -{" "}
-                    {formatTime(task.dailyEndTime)}
+                    {task.dailyStartTime && formatTime(task.dailyStartTime)}
+                    {task.dailyStartTime && task.dailyEndTime && " - "}
+                    {task.dailyEndTime && formatTime(task.dailyEndTime)}
                   </span>
                 </div>
               )}
@@ -192,6 +198,29 @@ export function TaskCard({
                 <div className="flex items-center space-x-1 text-sm text-gray-500">
                   <Calendar className="h-3 w-3" />
                   <span>{formatDate(task.dueDate)}</span>
+                </div>
+              )}
+
+              {task.weeklyDays && task.weeklyDays.length > 0 && (
+                <div className="flex items-center space-x-1 text-sm text-gray-500">
+                  <span>📅</span>
+                  <span>{getWeeklyDaysLabel(task.weeklyDays)}</span>
+                </div>
+              )}
+
+              {/* Semaines mensuelles */}
+              {task.monthlyWeeks && task.monthlyWeeks.length > 0 && (
+                <div className="flex items-center space-x-1 text-sm text-gray-500">
+                  <span>🗓️</span>
+                  <span>{getMonthlyWeeksLabel(task.monthlyWeeks)}</span>
+                </div>
+              )}
+
+              {/* Mois annuels */}
+              {task.yearlyMonths && task.yearlyMonths.length > 0 && (
+                <div className="flex items-center space-x-1 text-sm text-gray-500">
+                  <span>📆</span>
+                  <span>{getYearlyMonthsLabel(task.yearlyMonths)}</span>
                 </div>
               )}
             </div>

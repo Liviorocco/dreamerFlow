@@ -92,6 +92,7 @@ export function TaskDialog({
   });
 
   const priority = watch("priority");
+  const dailyStartTime = watch("dailyStartTime");
   const type = watch("type");
 
   useEffect(() => {
@@ -192,7 +193,16 @@ export function TaskDialog({
             </div>
             <div className="flex-1">
               <Label htmlFor="dailyEndTime">Heure de fin</Label>
-              <Input type="time" {...register("dailyEndTime")} />
+              <Input
+                type="time"
+                {...register("dailyEndTime")}
+                disabled={!dailyStartTime}
+                className={
+                  !dailyStartTime
+                    ? "cursor-not-allowed opacity-50 bg-slate-400"
+                    : ""
+                }
+              />
             </div>
           </div>
         );
@@ -340,7 +350,7 @@ export function TaskDialog({
             )}
           </div>
 
-          {category !== "WISH" && (
+          {/* {category !== "WISH" && (
             <div className="space-y-2">
               <Label htmlFor="type">Type</Label>
               <Select
@@ -361,7 +371,7 @@ export function TaskDialog({
                 </SelectContent>
               </Select>
             </div>
-          )}
+          )} */}
 
           <div className="space-y-2">
             <Label htmlFor="priority">Priorité</Label>
@@ -385,16 +395,18 @@ export function TaskDialog({
             </Select>
           </div>
 
-          <div className="flex items-center space-x-2">
-            <Label htmlFor="sendNotif">Recevoir une notification</Label>
-            <Switch
-              id="sendNotif"
-              checked={watch("sendNotif")}
-              onCheckedChange={(checked) =>
-                setValue("sendNotif", checked, { shouldDirty: true })
-              }
-            />
-          </div>
+          {category !== "WISH" && (
+            <div className="flex items-center space-x-2">
+              <Label htmlFor="sendNotif">Recevoir une notification</Label>
+              <Switch
+                id="sendNotif"
+                checked={watch("sendNotif")}
+                onCheckedChange={(checked) =>
+                  setValue("sendNotif", checked, { shouldDirty: true })
+                }
+              />
+            </div>
+          )}
 
           {renderCategoryFields()}
 

@@ -83,7 +83,6 @@ export async function PUT(
     if (error instanceof z.ZodError) {
       return withCors(errorResponse(error.errors[0].message, 400));
     }
-    console.log("Errrrrrrrrrrrrrr:", error);
 
     console.error("Erreur PUT:", error);
     return withCors(errorResponse("Erreur interne du serveur", 500));
