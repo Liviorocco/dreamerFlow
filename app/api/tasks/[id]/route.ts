@@ -14,6 +14,7 @@ const updateTaskSchema = z.object({
   dueDate: z.string().datetime().optional(),
   dailyStartTime: z.string().datetime().optional(),
   dailyEndTime: z.string().datetime().optional(),
+  dateWishCompleted: z.string().datetime().optional(),
   weeklyDays: z.array(z.number().int().min(0).max(6)).optional(),
   monthlyWeeks: z.array(z.number().int().min(1).max(4)).optional(),
   yearlyMonths: z.array(z.number().int().min(1).max(12)).optional(),
@@ -68,6 +69,9 @@ export async function PUT(
         ...otherData,
         dailyStartTime: otherData.dailyStartTime
           ? new Date(otherData.dailyStartTime)
+          : undefined,
+        dateWishCompleted: otherData.dateWishCompleted
+          ? new Date(otherData.dateWishCompleted)
           : undefined,
         dailyEndTime: otherData.dailyEndTime
           ? new Date(otherData.dailyEndTime)

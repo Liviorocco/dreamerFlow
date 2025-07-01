@@ -230,9 +230,15 @@ export default function Dashboard() {
     task: any
   ) => {
     try {
-      const response = await apiClient.updateTask(id, {
+      const updateData: any = {
         completed,
-      });
+      };
+
+      if (task.category === "WISH" && completed === true) {
+        updateData.dateWishCompleted = new Date().toISOString();
+      }
+
+      const response = await apiClient.updateTask(id, updateData);
 
       console.log("task", task.category);
 
@@ -240,7 +246,9 @@ export default function Dashboard() {
         setTasks((prev) =>
           prev.map((task) => (task.id === id ? response.data! : task))
         );
+
         loadTasks(activeTab, false);
+
         if (task.category !== "WISH") {
           showCustomToast({
             message: "Tâche mise à jour avec succès!",

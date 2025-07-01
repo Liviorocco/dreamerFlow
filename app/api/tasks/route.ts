@@ -40,7 +40,6 @@ function withCors(response: NextResponse) {
   return response;
 }
 
-// GET - Récupérer toutes les tâches de l'utilisateur
 export async function GET(request: NextRequest) {
   try {
     const userPayload = getUserFromRequest(request);
@@ -79,7 +78,6 @@ export async function GET(request: NextRequest) {
       orderBy: Array.isArray(orderBy) ? orderBy : [orderBy],
     });
 
-    // 🔧 Fonction utilitaire pour extraire le min d’un champ JSON
     const getMinJsonNumber = (
       field: unknown,
       transformFn?: (val: number) => number
@@ -89,10 +87,8 @@ export async function GET(request: NextRequest) {
       return Math.min(...(transformFn ? numbers.map(transformFn) : numbers));
     };
 
-    // 🔁 Transformation spéciale pour que Dimanche (0) vienne après Samedi (6)
     const normalizeDay = (d: number) => (d === 0 ? 7 : d);
 
-    // 🔽 Tri JS pour WEEKLY
     if (category === "WEEKLY") {
       tasks.sort((a, b) => {
         return (
@@ -102,7 +98,6 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // 🔽 Tri JS pour MONTHLY
     if (category === "MONTHLY") {
       tasks.sort((a, b) => {
         return (
@@ -111,7 +106,6 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // 🔽 Tri JS pour YEARLY
     if (category === "YEARLY") {
       tasks.sort((a, b) => {
         return (
@@ -127,7 +121,6 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST - Créer une nouvelle tâche
 export async function POST(request: NextRequest) {
   try {
     const userPayload = getUserFromRequest(request);
