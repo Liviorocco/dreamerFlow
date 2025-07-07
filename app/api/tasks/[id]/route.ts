@@ -67,15 +67,24 @@ export async function PUT(
       where: { id: taskId },
       data: {
         ...otherData,
-        dailyStartTime: otherData.dailyStartTime
-          ? new Date(otherData.dailyStartTime)
-          : undefined,
-        dateWishCompleted: otherData.dateWishCompleted
-          ? new Date(otherData.dateWishCompleted)
-          : undefined,
-        dailyEndTime: otherData.dailyEndTime
-          ? new Date(otherData.dailyEndTime)
-          : undefined,
+        dailyStartTime:
+          typeof otherData.dailyStartTime === "string" &&
+          otherData.dailyStartTime !== ""
+            ? new Date(otherData.dailyStartTime)
+            : null,
+
+        dailyEndTime:
+          typeof otherData.dailyEndTime === "string" &&
+          otherData.dailyEndTime !== ""
+            ? new Date(otherData.dailyEndTime)
+            : null,
+
+        dateWishCompleted:
+          typeof otherData.dateWishCompleted === "string" &&
+          otherData.dateWishCompleted !== ""
+            ? new Date(otherData.dateWishCompleted)
+            : null,
+
         weeklyDays: otherData.weeklyDays ?? undefined,
         monthlyWeeks: otherData.monthlyWeeks ?? undefined,
         yearlyMonths: otherData.yearlyMonths ?? undefined,
@@ -88,7 +97,7 @@ export async function PUT(
       return withCors(errorResponse(error.errors[0].message, 400));
     }
 
-    console.error("Erreur PUT:", error);
+    console.log("Erreur PUT:", error);
     return withCors(errorResponse("Erreur interne du serveur", 500));
   }
 }

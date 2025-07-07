@@ -169,11 +169,12 @@ export default function Dashboard() {
     try {
       const response = await apiClient.createTask({
         ...taskData,
-        category: activeTab as any,
+        category: taskData.category as any,
         dueDate: taskData.dueDate && new Date(taskData.dueDate).toISOString(),
       });
       if (response.success && response.data) {
-        loadTasks(activeTab, true);
+        loadTasks(taskData.category, true);
+        setActiveTab(taskData.category);
         showCustomToast({
           message: "Tâche créé avec succès!",
           type: "success",
@@ -351,6 +352,7 @@ export default function Dashboard() {
     <>
       <div className="min-h-screen bg-gray-50 ">
         {/* Header */}
+
         <header className="bg-white shadow-sm border-b">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
@@ -537,7 +539,7 @@ export default function Dashboard() {
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           task={editingTask}
-          category={activeTab as any}
+          categs={activeTab as any}
           onSave={
             editingTask
               ? (data) => handleUpdateTask(editingTask.id, data)
