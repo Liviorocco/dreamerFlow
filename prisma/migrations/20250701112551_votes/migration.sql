@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE `tasks` ADD COLUMN `negativeVotes` INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN `positiveVotes` INTEGER NOT NULL DEFAULT 0;

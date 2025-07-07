@@ -169,11 +169,12 @@ export default function Dashboard() {
     try {
       const response = await apiClient.createTask({
         ...taskData,
-        category: activeTab as any,
+        category: taskData.category as any,
         dueDate: taskData.dueDate && new Date(taskData.dueDate).toISOString(),
       });
       if (response.success && response.data) {
-        loadTasks(activeTab, true);
+        loadTasks(taskData.category, true);
+        setActiveTab(taskData.category);
         showCustomToast({
           message: "Tâche créé avec succès!",
           type: "success",
@@ -224,20 +225,47 @@ export default function Dashboard() {
     }
   };
 
-  const handleCompleteTask = async (id: string, completed: boolean) => {
+  const handleCompleteTask = async (
+    id: string,
+    completed: boolean,
+    task: any
+  ) => {
     try {
-      const response = await apiClient.updateTask(id, {
+      const updateData: any = {
         completed,
-      });
+      };
+
+      if (task.category === "WISH" && completed === true) {
+        updateData.dateWishCompleted = new Date().toISOString();
+      }
+
+      const response = await apiClient.updateTask(id, updateData);
+
+      console.log("task", task.category);
+
       if (response.success && response.data) {
         setTasks((prev) =>
           prev.map((task) => (task.id === id ? response.data! : task))
         );
+
         loadTasks(activeTab, false);
-        showCustomToast({
-          message: "Tâche mise à jour avec succès!",
-          type: "success",
-        });
+
+        if (task.category !== "WISH") {
+          showCustomToast({
+            message: "Tâche mise à jour avec succès!",
+            type: "success",
+          });
+        } else if (task.category === "WISH" && task.completed === false) {
+          showCustomToast({
+            message: "Félicitations, un de vos rêves fut réalisés",
+            type: "success",
+          });
+        } else if (task.category === "WISH" && task.completed === true) {
+          showCustomToast({
+            message: "Tu y étais presque… et c’est déjà énorme.",
+            type: "success",
+          });
+        }
       }
     } catch (error) {
       showCustomToast({
@@ -324,6 +352,7 @@ export default function Dashboard() {
     <>
       <div className="min-h-screen bg-gray-50 ">
         {/* Header */}
+
         <header className="bg-white shadow-sm border-b">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
@@ -489,7 +518,7 @@ export default function Dashboard() {
                           onEdit={openEditDialog}
                           onDelete={handleDeleteTask}
                           onToggleComplete={(id, completed) =>
-                            handleCompleteTask(id, completed)
+                            handleCompleteTask(id, completed, task)
                           }
                           highlighted={highlightedTaskId === Number(task.id)}
                         />
@@ -510,7 +539,7 @@ export default function Dashboard() {
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           task={editingTask}
-          category={activeTab as any}
+          categs={activeTab as any}
           onSave={
             editingTask
               ? (data) => handleUpdateTask(editingTask.id, data)

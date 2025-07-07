@@ -39,6 +39,7 @@ model Task {
   // Pour les tâches quotidiennes
   dailyStartTime DateTime? @map("daily_start_time") // Heure de début
   dailyEndTime   DateTime? @map("daily_end_time")   // Heure de fin
+  dateWishCompleted   DateTime? @map("date_wish_completed")   
 
   // Pour les tâches hebdomadaires (ex: [1, 3, 5] = lundi, mercredi, vendredi)
   weeklyDays     Json?     @map("weekly_days")
@@ -54,6 +55,9 @@ model Task {
 
   userId         Int       @map("user_id")
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  positiveVotes  Int       @default(0)
+  negativeVotes  Int       @default(0)
 
   notifications  Notification[]
 

@@ -96,6 +96,17 @@ class ApiClient {
       method: "PATCH",
     });
   }
+
+  async getCompletedWishes() {
+    return this.request<Task[]>("/wishes");
+  }
+
+  async voteWish(id: number, vote: "positive" | "negative") {
+    return this.request(`/wishes/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ vote }),
+    });
+  }
 }
 
 export const apiClient = new ApiClient();

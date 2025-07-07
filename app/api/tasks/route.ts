@@ -40,7 +40,6 @@ function withCors(response: NextResponse) {
   return response;
 }
 
-// GET - Récupérer toutes les tâches de l'utilisateur
 export async function GET(request: NextRequest) {
   try {
     const userPayload = getUserFromRequest(request);
@@ -52,7 +51,7 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get("category");
 
     const whereClause: any = {
-      userId: Number(userPayload.userId), // conversion ici
+      userId: Number(userPayload.userId),
     };
 
     if (
@@ -62,12 +61,58 @@ export async function GET(request: NextRequest) {
       whereClause.category = category;
     }
 
-    const tasks = await prisma.task.findMany({
+    // Définir l’ordre SQL initial selon la catégorie
+    let orderBy: any = { createdAt: "desc" };
+
+    switch (category) {
+      case "DAILY":
+        orderBy = [{ dailyStartTime: "asc" }, { createdAt: "desc" }];
+        break;
+      case "WISH":
+        orderBy = [{ priority: "desc" }, { createdAt: "desc" }];
+        break;
+    }
+
+    let tasks = await prisma.task.findMany({
       where: whereClause,
-      orderBy: {
-        createdAt: "desc",
-      },
+      orderBy: Array.isArray(orderBy) ? orderBy : [orderBy],
     });
+
+    const getMinJsonNumber = (
+      field: unknown,
+      transformFn?: (val: number) => number
+    ): number => {
+      if (!Array.isArray(field)) return 999;
+      const numbers = field.map(Number);
+      return Math.min(...(transformFn ? numbers.map(transformFn) : numbers));
+    };
+
+    const normalizeDay = (d: number) => (d === 0 ? 7 : d);
+
+    if (category === "WEEKLY") {
+      tasks.sort((a, b) => {
+        return (
+          getMinJsonNumber(a.weeklyDays, normalizeDay) -
+          getMinJsonNumber(b.weeklyDays, normalizeDay)
+        );
+      });
+    }
+
+    if (category === "MONTHLY") {
+      tasks.sort((a, b) => {
+        return (
+          getMinJsonNumber(a.monthlyWeeks) - getMinJsonNumber(b.monthlyWeeks)
+        );
+      });
+    }
+
+    if (category === "YEARLY") {
+      tasks.sort((a, b) => {
+        return (
+          getMinJsonNumber(a.yearlyMonths) - getMinJsonNumber(b.yearlyMonths)
+        );
+      });
+    }
 
     return withCors(successResponse(tasks));
   } catch (error) {
@@ -76,7 +121,6 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST - Créer une nouvelle tâche
 export async function POST(request: NextRequest) {
   try {
     const userPayload = getUserFromRequest(request);

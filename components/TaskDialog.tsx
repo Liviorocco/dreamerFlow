@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+
 import {
   Dialog,
   DialogContent,
@@ -24,8 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CalendarDays } from "lucide-react";
 import { Select as AntdSelect } from "antd";
+
 import { weeklyDaysOptions } from "@/constants/weekdays";
 import { categoryLabels } from "@/constants/categorylabel";
 import {
@@ -33,7 +34,7 @@ import {
   yearlyMonthsOptions,
 } from "@/constants/yearlymonthoption";
 import { PRIORITY_OPTIONS } from "@/constants/priorityOptions";
-import { TYPE_TASK_OPTIONS } from "@/constants/typetaskoptions";
+import { formatTime } from "@/helpers/formatDate";
 
 const taskSchema = z.object({
   title: z.string().min(1, "Le titre est requis").max(100),
@@ -51,22 +52,27 @@ const taskSchema = z.object({
 
 type TaskFormData = z.infer<typeof taskSchema>;
 
+type CategoryType = "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY" | "WISH";
+
 interface TaskDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   task?: any | null;
-  category: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY" | "WISH";
   onSave: (data: any) => void;
+  categs?: any;
 }
 
 export function TaskDialog({
   open,
   onOpenChange,
   task,
-  category,
   onSave,
+  categs,
 }: TaskDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [category, setCategory] = useState<CategoryType | null>(
+    task?.category || null
+  );
 
   const {
     register,
@@ -92,21 +98,18 @@ export function TaskDialog({
   });
 
   const priority = watch("priority");
-  const type = watch("type");
+  const dailyStartTime = watch("dailyStartTime");
 
   useEffect(() => {
     if (task) {
+      setCategory(task.category);
       reset({
         title: task.title,
         description: task.description || "",
         priority: task.priority,
         type: task.type,
-        dailyStartTime: task.dailyStartTime
-          ? task.dailyStartTime.split("T")[1]?.slice(0, 5)
-          : "",
-        dailyEndTime: task.dailyEndTime
-          ? task.dailyEndTime.split("T")[1]?.slice(0, 5)
-          : "",
+        dailyStartTime: formatTime(task.dailyStartTime) || "",
+        dailyEndTime: formatTime(task.dailyEndTime) || "",
         weeklyDays: task.weeklyDays || [],
         monthlyWeeks: task.monthlyWeeks || [],
         yearlyMonths: task.yearlyMonths || [],
@@ -125,16 +128,25 @@ export function TaskDialog({
         yearlyMonths: [],
         sendNotif: false,
       });
+      setCategory(null);
     }
   }, [task, reset]);
 
-  const toDateTime = (date: any, time: any) => {
-    if (!date || !time) return undefined;
-    // date = Date object, time = "HH:mm"
-    const yyyy = date.getFullYear();
-    const mm = String(date.getMonth() + 1).padStart(2, "0");
-    const dd = String(date.getDate()).padStart(2, "0");
-    return new Date(`${yyyy}-${mm}-${dd}T${time}:00`);
+  const toLocalDateTime = (time: string): Date | null => {
+    if (!time) return null;
+
+    const [hours, minutes] = time.split(":").map(Number);
+    const now = new Date();
+
+    return new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      hours,
+      minutes,
+      0,
+      0
+    );
   };
 
   const parseCheckboxValues = (values: any): number[] => {
@@ -145,8 +157,9 @@ export function TaskDialog({
   };
 
   const onSubmit = async (data: TaskFormData) => {
-    setIsSubmitting(true);
+    if (!category) return;
 
+    setIsSubmitting(true);
     try {
       const payload: any = {
         ...data,
@@ -155,9 +168,11 @@ export function TaskDialog({
         dailyEndTime: data.dailyEndTime || undefined,
       };
 
+      console.log("payload", payload);
+
       if (category === "DAILY") {
-        payload.dailyStartTime = toDateTime(new Date(), data.dailyStartTime);
-        payload.dailyEndTime = toDateTime(new Date(), data.dailyEndTime);
+        payload.dailyStartTime = toLocalDateTime(data.dailyStartTime as any);
+        payload.dailyEndTime = toLocalDateTime(data.dailyEndTime as any);
       } else if (category === "WEEKLY") {
         payload.weeklyDays = parseCheckboxValues(data.weeklyDays);
       } else if (category === "MONTHLY") {
@@ -168,6 +183,7 @@ export function TaskDialog({
 
       await onSave(payload);
       reset();
+      setCategory(null);
       onOpenChange(false);
     } catch (error) {
       console.error("Error saving task:", error);
@@ -178,38 +194,46 @@ export function TaskDialog({
 
   const handleClose = () => {
     reset();
+    setCategory(null);
     onOpenChange(false);
   };
 
   const renderCategoryFields = () => {
-    switch (category) {
+    switch (category || categs) {
       case "DAILY":
         return (
           <div className="flex space-x-4">
             <div className="flex-1">
-              <Label htmlFor="dailyStartTime">Heure de début</Label>
+              <Label>Heure de début</Label>
               <Input type="time" {...register("dailyStartTime")} />
             </div>
             <div className="flex-1">
-              <Label htmlFor="dailyEndTime">Heure de fin</Label>
-              <Input type="time" {...register("dailyEndTime")} />
+              <Label>Heure de fin</Label>
+              <Input
+                type="time"
+                {...register("dailyEndTime")}
+                disabled={!dailyStartTime}
+                className={
+                  !dailyStartTime
+                    ? "cursor-not-allowed opacity-50 bg-slate-400"
+                    : ""
+                }
+              />
             </div>
           </div>
         );
 
       case "WEEKLY": {
         const selectedDays = watch("weeklyDays") || [];
-
         const handleChange = (value: string[]) => {
           setValue("weeklyDays", value.map(Number), {
             shouldValidate: true,
             shouldDirty: true,
           });
         };
-
-        const options = weeklyDaysOptions.map((option) => ({
-          label: option.label,
-          value: option.value.toString(),
+        const options = weeklyDaysOptions.map((d) => ({
+          label: d.label,
+          value: d.value.toString(),
         }));
 
         return (
@@ -250,7 +274,7 @@ export function TaskDialog({
               allowClear
               placeholder="Sélectionner les semaines"
               style={{ width: "100%" }}
-              value={selectedWeeks?.map(String)}
+              value={selectedWeeks.map(String)}
               onChange={handleChange}
               options={options}
               getPopupContainer={(trigger) => trigger.parentNode}
@@ -280,7 +304,7 @@ export function TaskDialog({
               allowClear
               placeholder="Sélectionner les mois"
               style={{ width: "100%" }}
-              value={selectedMonths?.map(String)}
+              value={selectedMonths.map(String)}
               onChange={handleChange}
               options={options}
               getPopupContainer={(trigger) => trigger.parentNode}
@@ -296,7 +320,7 @@ export function TaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>
             {task ? "Modifier la tâche" : "Nouvelle tâche"}
@@ -304,56 +328,87 @@ export function TaskDialog({
           <DialogDescription>
             {task
               ? "Modifiez les détails de votre tâche."
-              : `Créez une nouvelle tâche ${categoryLabels[
+              : category
+              ? `Créez une nouvelle tâche ${categoryLabels[
                   category
-                ].toLowerCase()}.`}
+                ].toLowerCase()}.`
+              : "Veuillez choisir une catégorie de tâche."}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="title">Titre *</Label>
-            <Input
-              id="title"
-              {...register("title")}
-              placeholder="Titre de la tâche"
-              className="transition-all duration-200 focus:ring-2 focus:ring-blue-500"
-            />
-            {errors.title && (
-              <p className="text-sm text-red-600">{errors.title.message}</p>
-            )}
+        {!category && !task ? (
+          <div className="space-y-4 py-4">
+            <p className="text-gray-600 font-medium text-center">
+              Veuillez d'abord choisir le type de votre tâche
+            </p>
+            <Select
+              onValueChange={(value) => setCategory(value as CategoryType)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Choisir une catégorie" />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(categoryLabels).map(([key, label]) => (
+                  <SelectItem key={key} value={key}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
-            <Textarea
-              id="description"
-              {...register("description")}
-              placeholder="Description détaillée de la tâche"
-              rows={3}
-              className="resize-none transition-all duration-200 focus:ring-2 focus:ring-blue-500"
-            />
-            {errors.description && (
-              <p className="text-sm text-red-600">
-                {errors.description.message}
-              </p>
+        ) : (
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            {!task && (
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setCategory(null)}
+                >
+                  🔁 Changer de catégorie
+                </Button>
+              </div>
             )}
-          </div>
 
-          {category !== "WISH" && (
             <div className="space-y-2">
-              <Label htmlFor="type">Type</Label>
+              <Label>Titre *</Label>
+              <Input {...register("title")} placeholder="Titre de la tâche" />
+              {errors.title && (
+                <p className="text-sm text-red-600">{errors.title.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Textarea
+                {...register("description")}
+                placeholder="Description détaillée"
+                rows={3}
+              />
+              {errors.description && (
+                <p className="text-sm text-red-600">
+                  {errors.description.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Priorité</Label>
               <Select
-                value={type}
-                onValueChange={(value) => setValue("type", value as any)}
+                value={priority}
+                onValueChange={(value) => setValue("priority", value as any)}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Sélectionner type" />
+                  <SelectValue placeholder="Sélectionner une priorité" />
                 </SelectTrigger>
                 <SelectContent>
-                  {TYPE_TASK_OPTIONS.map((option) => (
+                  {PRIORITY_OPTIONS.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                       <div className="flex items-center space-x-2">
+                        <div
+                          className={`w-2 h-2 ${option.color} rounded-full`}
+                        />
                         <span>{option.label}</span>
                       </div>
                     </SelectItem>
@@ -361,56 +416,39 @@ export function TaskDialog({
                 </SelectContent>
               </Select>
             </div>
-          )}
 
-          <div className="space-y-2">
-            <Label htmlFor="priority">Priorité</Label>
-            <Select
-              value={priority}
-              onValueChange={(value) => setValue("priority", value as any)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Sélectionner une priorité" />
-              </SelectTrigger>
-              <SelectContent>
-                {PRIORITY_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    <div className="flex items-center space-x-2">
-                      <div className={`w-2 h-2 ${option.color} rounded-full`} />
-                      <span>{option.label}</span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+            {category !== "WISH" && (
+              <div className="flex items-center space-x-2">
+                <Label>Recevoir une notification</Label>
+                <Switch
+                  checked={watch("sendNotif")}
+                  onCheckedChange={(checked) =>
+                    setValue("sendNotif", checked, { shouldDirty: true })
+                  }
+                />
+              </div>
+            )}
 
-          <div className="flex items-center space-x-2">
-            <Label htmlFor="sendNotif">Recevoir une notification</Label>
-            <Switch
-              id="sendNotif"
-              checked={watch("sendNotif")}
-              onCheckedChange={(checked) =>
-                setValue("sendNotif", checked, { shouldDirty: true })
-              }
-            />
-          </div>
+            {renderCategoryFields()}
 
-          {renderCategoryFields()}
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleClose}>
-              Annuler
-            </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-blue-600 hover:bg-blue-700"
-            >
-              {isSubmitting ? "Enregistrement..." : task ? "Modifier" : "Créer"}
-            </Button>
-          </DialogFooter>
-        </form>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={handleClose}>
+                Annuler
+              </Button>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {isSubmitting
+                  ? "Enregistrement..."
+                  : task
+                  ? "Modifier"
+                  : "Créer"}
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );

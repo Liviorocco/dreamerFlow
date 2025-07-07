@@ -14,6 +14,7 @@ const updateTaskSchema = z.object({
   dueDate: z.string().datetime().optional(),
   dailyStartTime: z.string().datetime().optional(),
   dailyEndTime: z.string().datetime().optional(),
+  dateWishCompleted: z.string().datetime().optional(),
   weeklyDays: z.array(z.number().int().min(0).max(6)).optional(),
   monthlyWeeks: z.array(z.number().int().min(1).max(4)).optional(),
   yearlyMonths: z.array(z.number().int().min(1).max(12)).optional(),
@@ -66,12 +67,24 @@ export async function PUT(
       where: { id: taskId },
       data: {
         ...otherData,
-        dailyStartTime: otherData.dailyStartTime
-          ? new Date(otherData.dailyStartTime)
-          : undefined,
-        dailyEndTime: otherData.dailyEndTime
-          ? new Date(otherData.dailyEndTime)
-          : undefined,
+        dailyStartTime:
+          typeof otherData.dailyStartTime === "string" &&
+          otherData.dailyStartTime !== ""
+            ? new Date(otherData.dailyStartTime)
+            : null,
+
+        dailyEndTime:
+          typeof otherData.dailyEndTime === "string" &&
+          otherData.dailyEndTime !== ""
+            ? new Date(otherData.dailyEndTime)
+            : null,
+
+        dateWishCompleted:
+          typeof otherData.dateWishCompleted === "string" &&
+          otherData.dateWishCompleted !== ""
+            ? new Date(otherData.dateWishCompleted)
+            : null,
+
         weeklyDays: otherData.weeklyDays ?? undefined,
         monthlyWeeks: otherData.monthlyWeeks ?? undefined,
         yearlyMonths: otherData.yearlyMonths ?? undefined,
@@ -83,9 +96,8 @@ export async function PUT(
     if (error instanceof z.ZodError) {
       return withCors(errorResponse(error.errors[0].message, 400));
     }
-    console.log("Errrrrrrrrrrrrrr:", error);
 
-    console.error("Erreur PUT:", error);
+    console.log("Erreur PUT:", error);
     return withCors(errorResponse("Erreur interne du serveur", 500));
   }
 }
