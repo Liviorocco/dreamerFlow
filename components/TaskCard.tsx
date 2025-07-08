@@ -46,7 +46,13 @@ export function TaskCard({
   const [isCompleting, setIsCompleting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  console.log("task", task);
+
   const handleToggleComplete = async (checked: boolean) => {
+    if (task.category === "WISH" && task.completed === true) {
+      return;
+    }
+
     setIsCompleting(true);
     await onToggleComplete(task.id, checked);
     setIsCompleting(false);

@@ -33,6 +33,7 @@ import { showCustomToast } from "@/components/ui/custom-toast";
 import ProgressBar from "@/components/ui/progressbar";
 import Loader from "@/components/ui/Loader";
 import { useTaskNotifications } from "@/hooks/useTaskNotification";
+import Congratulations from "@/components/Confetti";
 
 export default function Dashboard() {
   const { user, logout, loading: authLoading } = useAuth();
@@ -59,6 +60,7 @@ export default function Dashboard() {
   const [highlightedTaskId, setHighlightedTaskId] = useState<number | null>(
     null
   );
+  const [showConfetti, setShowConfetti] = useState(false);
   const notifMenuRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
@@ -256,10 +258,7 @@ export default function Dashboard() {
             type: "success",
           });
         } else if (task.category === "WISH" && task.completed === false) {
-          showCustomToast({
-            message: "Félicitations, un de vos rêves fut réalisés",
-            type: "success",
-          });
+          setShowConfetti(true);
         } else if (task.category === "WISH" && task.completed === true) {
           showCustomToast({
             message: "Tu y étais presque… et c’est déjà énorme.",
@@ -352,7 +351,9 @@ export default function Dashboard() {
     <>
       <div className="min-h-screen bg-gray-50 ">
         {/* Header */}
-
+        {showConfetti && (
+          <Congratulations onClose={() => setShowConfetti(false)} />
+        )}
         <header className="bg-white shadow-sm border-b">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
