@@ -34,9 +34,12 @@ import ProgressBar from "@/components/ui/progressbar";
 import Loader from "@/components/ui/Loader";
 import { useTaskNotifications } from "@/hooks/useTaskNotification";
 import Congratulations from "@/components/Confetti";
+import { AvatarImage } from "@radix-ui/react-avatar";
 
 export default function Dashboard() {
   const { user, logout, loading: authLoading } = useAuth();
+
+  console.log("user", user);
 
   useTaskNotifications(
     user && user.id !== undefined && user.id !== null ? +user.id : undefined,
@@ -417,9 +420,16 @@ export default function Dashboard() {
                       className="relative h-8 w-8 rounded-full"
                     >
                       <Avatar className="h-8 w-8">
-                        <AvatarFallback className="bg-blue-100 text-blue-600">
-                          <User className="h-4 w-4" />
-                        </AvatarFallback>
+                        {user?.profileImage ? (
+                          <AvatarImage
+                            src={user?.profileImage}
+                            alt="Photo de profil"
+                          />
+                        ) : (
+                          <AvatarFallback className="bg-blue-100 text-blue-600">
+                            <User className="h-4 w-4" />
+                          </AvatarFallback>
+                        )}
                       </Avatar>
                     </Button>
                   </DropdownMenuTrigger>

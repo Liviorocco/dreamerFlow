@@ -22,6 +22,10 @@ export default function AuthPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [name, setName] = useState("");
+  const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
+  const [profileImagePreview, setProfileImagePreview] = useState<string | null>(
+    null
+  );
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -33,6 +37,20 @@ export default function AuthPage() {
       router.push("/dashboard");
     }
   }, [user, router]);
+
+  // Met à jour le preview quand le fichier change
+  useEffect(() => {
+    if (!profileImageFile) {
+      setProfileImagePreview(null);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(profileImageFile);
+    setProfileImagePreview(objectUrl);
+
+    // Nettoyage quand composant se démonte ou fichier change
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [profileImageFile]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +83,13 @@ export default function AuthPage() {
       return;
     }
 
-    const success = await register(email, password, name);
+    // Appel à la fonction register modifiée pour accepter le fichier
+    const success = await register(
+      email,
+      password,
+      name,
+      profileImageFile || undefined
+    );
     if (success) {
       router.push("/dashboard");
     } else {
@@ -160,7 +184,11 @@ export default function AuthPage() {
             </TabsContent>
 
             <TabsContent value="signup">
-              <form onSubmit={handleSignUp} className="space-y-4">
+              <form
+                onSubmit={handleSignUp}
+                className="space-y-4"
+                encType="multipart/form-data"
+              >
                 <div className="space-y-2">
                   <Label htmlFor="signup-name">Nom (optionnel)</Label>
                   <Input
@@ -172,6 +200,7 @@ export default function AuthPage() {
                     className="transition-all duration-200 focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
+
                 <div className="space-y-2">
                   <Label htmlFor="signup-email">Email</Label>
                   <Input
@@ -184,6 +213,7 @@ export default function AuthPage() {
                     className="transition-all duration-200 focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
+
                 <div className="space-y-2">
                   <Label htmlFor="signup-password">Mot de passe</Label>
                   <div className="relative">
@@ -211,6 +241,7 @@ export default function AuthPage() {
                     </Button>
                   </div>
                 </div>
+
                 <div className="space-y-2">
                   <Label htmlFor="confirm-password">
                     Confirmer le mot de passe
@@ -225,6 +256,31 @@ export default function AuthPage() {
                     className="transition-all duration-200 focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="profileImage">
+                    Photo de profil (optionnelle)
+                  </Label>
+                  <input
+                    id="profileImage"
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files.length > 0) {
+                        setProfileImageFile(e.target.files[0]);
+                      }
+                    }}
+                    className="block w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200"
+                  />
+                  {profileImagePreview && (
+                    <img
+                      src={profileImagePreview}
+                      alt="Aperçu photo de profil"
+                      className="mt-2 h-24 w-24 rounded-full object-cover border border-gray-300"
+                    />
+                  )}
+                </div>
+
                 <Button
                   type="submit"
                   className="w-full bg-blue-600 hover:bg-blue-700 transition-all duration-200 transform hover:scale-[1.02]"
@@ -242,7 +298,7 @@ export default function AuthPage() {
               onClick={() => router.push("/")}
               className="text-sm text-gray-600 hover:text-gray-900"
             >
-              ← Retour à l'accueil
+              ← Retour à l&apos;accueil
             </Button>
           </div>
         </CardContent>

@@ -39,6 +39,7 @@ export interface User {
   email: string;
   name?: string | null;
   createdAt: string;
+  profileImage?: string | null;
 }
 
 export interface ApiResponse<T = any> {
