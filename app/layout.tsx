@@ -1,14 +1,15 @@
-import './globals.css';
-import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
-import { Toaster } from '@/components/ui/sonner';
-import { AuthProvider } from '@/hooks/use-auth';
+import "./globals.css";
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
+import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider } from "@/hooks/use-auth";
+import DownloadAppBanner from "@/components/DonwloadAppBanner";
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: 'TaskFlow - Gestion de Tâches',
-  description: 'Application moderne de gestion de tâches avec Next.js et MySQL',
+  title: "TaskFlow - Gestion de Tâches",
+  description: "Application moderne de gestion de tâches avec Next.js et MySQL",
 };
 
 export default function RootLayout({
@@ -20,6 +21,7 @@ export default function RootLayout({
     <html lang="fr">
       <body className={inter.className}>
         <AuthProvider>
+          <DownloadAppBanner />
           {children}
           <Toaster />
         </AuthProvider>
