@@ -18,7 +18,8 @@ interface AuthContextType {
   register: (
     email: string,
     password: string,
-    name?: string
+    name?: string,
+    profileImageFile?: File
   ) => Promise<boolean>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -78,10 +79,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (
     email: string,
     password: string,
-    name?: string
+    name?: string,
+    profileImageFile?: File
   ): Promise<boolean> => {
     try {
-      const response = await apiClient.register(email, password, name);
+      const response = await apiClient.register(
+        email,
+        password,
+        name,
+        profileImageFile
+      );
       if (response.success && response.data) {
         setUser(response.data.user);
         showCustomToast({

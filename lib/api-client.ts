@@ -14,12 +14,17 @@ class ApiClient {
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
     const url = `${API_BASE}${endpoint}`;
+
+    const isFormData = options.body instanceof FormData;
+
+    const headers: HeadersInit = {
+      ...options.headers,
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    };
+
     const config: RequestInit = {
-      headers: {
-        "Content-Type": "application/json",
-        ...options.headers,
-      },
       ...options,
+      headers,
     };
 
     try {
@@ -36,10 +41,21 @@ class ApiClient {
   }
 
   // Auth methods
-  async register(email: string, password: string, name?: string) {
+  async register(
+    email: string,
+    password: string,
+    name?: string,
+    profileImageFile?: File
+  ) {
+    const formData = new FormData();
+    formData.append("email", email);
+    formData.append("password", password);
+    if (name) formData.append("name", name);
+    if (profileImageFile) formData.append("profileImage", profileImageFile);
+
     return this.request<{ user: User; token: string }>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ email, password, name }),
+      body: formData,
     });
   }
 
