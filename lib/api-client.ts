@@ -123,6 +123,13 @@ class ApiClient {
       body: JSON.stringify({ vote }),
     });
   }
+
+  async sendEmailResetLink(to: string, link: string) {
+    return this.request<{ message: string }>("/email", {
+      method: "POST",
+      body: JSON.stringify({ to, link }),
+    });
+  }
 }
 
 export const apiClient = new ApiClient();
