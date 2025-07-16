@@ -172,6 +172,15 @@ export default function AuthPage() {
                       )}
                     </Button>
                   </div>
+                  <div className="text-right text-sm">
+                    <button
+                      type="button"
+                      className="text-blue-600 hover:underline"
+                      onClick={() => router.push("/forgot-password")}
+                    >
+                      Mot de passe oublié ?
+                    </button>
+                  </div>
                 </div>
                 <Button
                   type="submit"

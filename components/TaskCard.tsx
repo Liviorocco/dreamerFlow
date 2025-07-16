@@ -45,17 +45,33 @@ export function TaskCard({
 }: TaskCardProps) {
   const [isCompleting, setIsCompleting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showWishCompleteDialog, setShowWishCompleteDialog] = useState(false);
+  const [pendingCompleteChecked, setPendingCompleteChecked] = useState<
+    boolean | null
+  >(null);
 
   console.log("task", task);
 
   const handleToggleComplete = async (checked: boolean) => {
-    if (task.category === "WISH" && task.completed === true) {
+    if (task.category === "WISH" && !task.completed && checked) {
+      setPendingCompleteChecked(checked);
+      setShowWishCompleteDialog(true);
       return;
     }
 
     setIsCompleting(true);
     await onToggleComplete(task.id, checked);
     setIsCompleting(false);
+  };
+
+  const confirmWishCompletion = async () => {
+    setShowWishCompleteDialog(false);
+    if (pendingCompleteChecked !== null) {
+      setIsCompleting(true);
+      await onToggleComplete(task.id, pendingCompleteChecked);
+      setIsCompleting(false);
+      setPendingCompleteChecked(null);
+    }
   };
 
   const handleDelete = async () => {
@@ -171,6 +187,35 @@ export function TaskCard({
                       className="bg-red-600 hover:bg-red-700"
                     >
                       Supprimer
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+              <AlertDialog
+                open={showWishCompleteDialog}
+                onOpenChange={setShowWishCompleteDialog}
+              >
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      Confirmer l’accomplissement
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      🎉 Félicitations ! Voulez-vous marquer ce souhait comme
+                      accompli ? Cette action est irréversible.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel
+                      onClick={() => setPendingCompleteChecked(null)}
+                    >
+                      Annuler
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={confirmWishCompletion}
+                      className="bg-green-600 hover:bg-green-700 text-white"
+                    >
+                      Confirmer
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
