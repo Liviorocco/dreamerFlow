@@ -392,41 +392,44 @@ export function TaskDialog({
                 </p>
               )}
             </div>
-
-            <div className="space-y-2">
-              <Label>Priorité</Label>
-              <Select
-                value={priority}
-                onValueChange={(value) => setValue("priority", value as any)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Sélectionner une priorité" />
-                </SelectTrigger>
-                <SelectContent>
-                  {PRIORITY_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      <div className="flex items-center space-x-2">
-                        <div
-                          className={`w-2 h-2 ${option.color} rounded-full`}
-                        />
-                        <span>{option.label}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
             {category !== "WISH" && (
-              <div className="flex items-center space-x-2">
-                <Label>Recevoir une notification</Label>
-                <Switch
-                  checked={watch("sendNotif")}
-                  onCheckedChange={(checked) =>
-                    setValue("sendNotif", checked, { shouldDirty: true })
-                  }
-                />
-              </div>
+              <>
+                <div className="space-y-2">
+                  <Label>Priorité</Label>
+                  <Select
+                    value={priority}
+                    onValueChange={(value) =>
+                      setValue("priority", value as any)
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Sélectionner une priorité" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PRIORITY_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          <div className="flex items-center space-x-2">
+                            <div
+                              className={`w-2 h-2 ${option.color} rounded-full`}
+                            />
+                            <span>{option.label}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Label>Recevoir une notification</Label>
+                  <Switch
+                    checked={watch("sendNotif")}
+                    onCheckedChange={(checked) =>
+                      setValue("sendNotif", checked, { shouldDirty: true })
+                    }
+                  />
+                </div>
+              </>
             )}
 
             {renderCategoryFields()}

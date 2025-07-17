@@ -18,6 +18,8 @@ export async function POST(req: NextRequest) {
       include: { user: true },
     });
 
+    console.log();
+
     if (!resetToken || resetToken.expiresAt < new Date()) {
       return NextResponse.json(
         { message: "Token invalide ou expiré" },
