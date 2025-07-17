@@ -23,6 +23,12 @@ export async function POST(request: NextRequest) {
       return withCors(errorResponse("Email ou mot de passe incorrect", 401));
     }
 
+    if (!user.isEmailVerified) {
+      return withCors(
+        errorResponse("Veuillez confirmer votre adresse email.", 403)
+      );
+    }
+
     const isPasswordValid = await comparePassword(password, user.password);
     if (!isPasswordValid) {
       return withCors(errorResponse("Email ou mot de passe incorrect", 401));

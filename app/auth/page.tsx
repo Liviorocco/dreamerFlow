@@ -29,7 +29,7 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const { user, login, register } = useAuth();
+  const { user, login } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export default function AuthPage() {
     if (success) {
       router.push("/dashboard");
     } else {
-      setError("Email ou mot de passe incorrect");
+      setError("Email ou mot de passe incorrect ou compte non vérifié");
     }
     setLoading(false);
   };
@@ -83,19 +83,35 @@ export default function AuthPage() {
       return;
     }
 
-    // Appel à la fonction register modifiée pour accepter le fichier
-    const success = await register(
-      email,
-      password,
-      name,
-      profileImageFile || undefined
-    );
-    if (success) {
-      router.push("/dashboard");
-    } else {
-      setError("Erreur lors de l'inscription");
+    try {
+      const formData = new FormData();
+      formData.append("email", email);
+      formData.append("password", password);
+      formData.append("name", name);
+      if (profileImageFile) {
+        formData.append("profileImage", profileImageFile);
+      }
+
+      const res = await fetch("/api/auth/register-email", {
+        method: "POST",
+        body: formData, // Ne PAS mettre Content-Type, fetch gère ça automatiquement avec FormData
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.message || "Erreur lors de l'inscription");
+        setLoading(false);
+        return;
+      }
+
+      // Inscription réussie, rediriger vers la page de confirmation email (ou dashboard)
+      router.push("/email-confirmation"); // adapte cette page selon ton besoin
+    } catch (error) {
+      setError("Erreur réseau, veuillez réessayer.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
