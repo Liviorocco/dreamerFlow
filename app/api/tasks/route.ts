@@ -18,8 +18,8 @@ const createTaskSchema = z.object({
   type: z.enum(["TODO", "GOAL", "WISH"]).default("TODO"),
   dueDate: z.string().datetime().optional(),
   sendNotif: z.boolean().default(false),
-  dailyStartTime: z.string().datetime().optional(),
-  dailyEndTime: z.string().datetime().optional(),
+  dailyStartTime: z.string().datetime().nullable().optional(),
+  dailyEndTime: z.string().datetime().nullable().optional(),
   weeklyDays: z.array(z.number().min(1).max(7)).optional(),
   monthlyWeeks: z.array(z.number().min(1).max(5)).optional(),
   yearlyMonths: z.array(z.number().min(1).max(12)).optional(),
@@ -61,7 +61,6 @@ export async function GET(request: NextRequest) {
       whereClause.category = category;
     }
 
-    // Définir l’ordre SQL initial selon la catégorie
     let orderBy: any = { createdAt: "desc" };
 
     switch (category) {
@@ -77,6 +76,26 @@ export async function GET(request: NextRequest) {
       where: whereClause,
       orderBy: Array.isArray(orderBy) ? orderBy : [orderBy],
     });
+
+    // Post-tri pour DAILY : déplacer les tasks sans dailyStartTime à la fin
+    if (category === "DAILY") {
+      tasks = tasks.sort((a, b) => {
+        // Si a.dailyStartTime est null, il doit aller après b
+        if (!a.dailyStartTime && b.dailyStartTime) return 1;
+        // Si b.dailyStartTime est null, a doit rester avant
+        if (a.dailyStartTime && !b.dailyStartTime) return -1;
+        // Sinon tri par date (timestamp)
+        if (a.dailyStartTime && b.dailyStartTime) {
+          return (
+            new Date(a.dailyStartTime).getTime() -
+            new Date(b.dailyStartTime).getTime()
+          );
+        }
+        return 0;
+      });
+    }
+
+    // ... le reste de ton tri pour WEEKLY, MONTHLY, YEARLY comme avant
 
     const getMinJsonNumber = (
       field: unknown,
