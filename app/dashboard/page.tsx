@@ -507,7 +507,7 @@ export default function Dashboard() {
                         <h3 className="text-lg font-semibold text-gray-900 mb-2">
                           Aucune tâche {tab.label.toLowerCase()}
                         </h3>
-                        <p className="text-gray-600 text-center mb-4">
+                        {/* <p className="text-gray-600 text-center mb-4">
                           Commencez par créer votre première tâche pour cette
                           catégorie
                         </p>
@@ -517,7 +517,7 @@ export default function Dashboard() {
                         >
                           <Plus className="w-4 h-4 mr-2" />
                           Créer une tâche
-                        </Button>
+                        </Button> */}
                       </CardContent>
                     </Card>
                   ) : (

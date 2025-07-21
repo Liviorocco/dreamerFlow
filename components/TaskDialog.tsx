@@ -168,8 +168,6 @@ export function TaskDialog({
         dailyEndTime: data.dailyEndTime || undefined,
       };
 
-      console.log("payload", payload);
-
       if (category === "DAILY") {
         payload.dailyStartTime = toLocalDateTime(data.dailyStartTime as any);
         payload.dailyEndTime = toLocalDateTime(data.dailyEndTime as any);
@@ -198,6 +196,8 @@ export function TaskDialog({
     onOpenChange(false);
   };
 
+  // --- Nouvelle logique de désactivation progressive ---
+
   const renderCategoryFields = () => {
     switch (category || categs) {
       case "DAILY":
@@ -225,16 +225,27 @@ export function TaskDialog({
 
       case "WEEKLY": {
         const selectedDays = watch("weeklyDays") || [];
+        const maxSelectedDay = selectedDays.length
+          ? Math.max(...selectedDays)
+          : 0;
+
+        const options = weeklyDaysOptions.map((d) => ({
+          label: d.label,
+          value: d.value.toString(),
+          disabled: maxSelectedDay ? d.value < maxSelectedDay : false,
+        }));
+
         const handleChange = (value: string[]) => {
-          setValue("weeklyDays", value.map(Number), {
+          const filtered = value
+            .map(Number)
+            .filter((v) => !maxSelectedDay || v >= maxSelectedDay)
+            .sort((a, b) => a - b);
+
+          setValue("weeklyDays", filtered, {
             shouldValidate: true,
             shouldDirty: true,
           });
         };
-        const options = weeklyDaysOptions.map((d) => ({
-          label: d.label,
-          value: d.value.toString(),
-        }));
 
         return (
           <div>
@@ -255,16 +266,27 @@ export function TaskDialog({
 
       case "MONTHLY": {
         const selectedWeeks = watch("monthlyWeeks") || [];
+        const maxSelectedWeek = selectedWeeks.length
+          ? Math.max(...selectedWeeks)
+          : 0;
+
+        const options = weeklyOptions.map((week) => ({
+          label: week.label,
+          value: week.value.toString(),
+          disabled: maxSelectedWeek ? week.value < maxSelectedWeek : false,
+        }));
+
         const handleChange = (value: string[]) => {
-          setValue("monthlyWeeks", value.map(Number), {
+          const filtered = value
+            .map(Number)
+            .filter((v) => !maxSelectedWeek || v >= maxSelectedWeek)
+            .sort((a, b) => a - b);
+
+          setValue("monthlyWeeks", filtered, {
             shouldValidate: true,
             shouldDirty: true,
           });
         };
-        const options = weeklyOptions.map((week) => ({
-          label: week.label,
-          value: week.value.toString(),
-        }));
 
         return (
           <div>
@@ -285,16 +307,27 @@ export function TaskDialog({
 
       case "YEARLY": {
         const selectedMonths = watch("yearlyMonths") || [];
+        const maxSelectedMonth = selectedMonths.length
+          ? Math.max(...selectedMonths)
+          : 0;
+
+        const options = yearlyMonthsOptions.map((month) => ({
+          label: month.label,
+          value: month.value.toString(),
+          disabled: maxSelectedMonth ? month.value < maxSelectedMonth : false,
+        }));
+
         const handleChange = (value: string[]) => {
-          setValue("yearlyMonths", value.map(Number), {
+          const filtered = value
+            .map(Number)
+            .filter((v) => !maxSelectedMonth || v >= maxSelectedMonth)
+            .sort((a, b) => a - b);
+
+          setValue("yearlyMonths", filtered, {
             shouldValidate: true,
             shouldDirty: true,
           });
         };
-        const options = yearlyMonthsOptions.map((month) => ({
-          label: month.label,
-          value: month.value.toString(),
-        }));
 
         return (
           <div>
@@ -323,15 +356,30 @@ export function TaskDialog({
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>
-            {task ? "Modifier la tâche" : "Nouvelle tâche"}
+            {task
+              ? "Modifier la tâche"
+              : category === "WISH"
+              ? "Nouveau souhait"
+              : "Nouvelle tâche"}
           </DialogTitle>
+          {/* <DialogDescription>
+            {task
+              ? "Modifiez les détails de votre tâche."
+              : category
+              ? category === "WISH"
+                ? ""
+                : ``
+              : ""}
+          </DialogDescription> */}
           <DialogDescription>
             {task
               ? "Modifiez les détails de votre tâche."
               : category
-              ? `Créez une nouvelle tâche ${categoryLabels[
-                  category
-                ].toLowerCase()}.`
+              ? category === "WISH"
+                ? "Créer un nouveau souhait"
+                : `Créez une nouvelle tâche ${categoryLabels[
+                    category
+                  ].toLowerCase()}.`
               : "Veuillez choisir une catégorie de tâche."}
           </DialogDescription>
         </DialogHeader>
@@ -359,15 +407,24 @@ export function TaskDialog({
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             {!task && (
-              <div className="flex justify-end">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCategory(null)}
+              <div className="flex justify-end items-end">
+                <Select
+                  onValueChange={(value) => setCategory(value as CategoryType)}
+                  defaultValue=""
                 >
-                  🔁 Changer de catégorie
-                </Button>
+                  <SelectTrigger className="w-auto cursor-pointer">
+                    <div className="flex items-center space-x-1 px-3 py-1">
+                      <span>🔁 Changer de catégorie</span>
+                    </div>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(categoryLabels).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             )}
 
