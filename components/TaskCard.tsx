@@ -242,6 +242,8 @@ export function TaskCard({
                     {task.dailyStartTime && task.dailyEndTime && " - "}
                     {task.dailyEndTime && formatTime(task.dailyEndTime)}
                   </span>
+                  <span>{" / "}</span>
+                  <span>{formatDate(task.dailyStartTime)}</span>
                 </div>
               )}
 
