@@ -39,8 +39,6 @@ import { AvatarImage } from "@radix-ui/react-avatar";
 export default function Dashboard() {
   const { user, logout, loading: authLoading } = useAuth();
 
-  console.log("user", user);
-
   useTaskNotifications(
     user && user.id !== undefined && user.id !== null ? +user.id : undefined,
     (notif) => {
@@ -483,14 +481,21 @@ export default function Dashboard() {
                   );
                 })}
               </TabsList>
-
-              <Button
-                onClick={openCreateDialog}
-                className="bg-blue-600 hover:bg-blue-700 transition-all duration-200 transform hover:scale-105"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Nouvelle tâche
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  onClick={openCreateDialog}
+                  className="bg-blue-600 hover:bg-blue-700 transition-all duration-200 transform hover:scale-105"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Nouvelle tâche
+                </Button>
+                <Button
+                  onClick={() => router.push("/batch")}
+                  className="bg-emerald-600 hover:bg-emerald-700 transition-all duration-200 transform hover:scale-105"
+                >
+                  Planifier tâche
+                </Button>
+              </div>
             </div>
 
             <Loader loading={isLoading} />
@@ -507,17 +512,6 @@ export default function Dashboard() {
                         <h3 className="text-lg font-semibold text-gray-900 mb-2">
                           Aucune tâche {tab.label.toLowerCase()}
                         </h3>
-                        {/* <p className="text-gray-600 text-center mb-4">
-                          Commencez par créer votre première tâche pour cette
-                          catégorie
-                        </p>
-                        <Button
-                          onClick={openCreateDialog}
-                          className="bg-blue-600 hover:bg-blue-700"
-                        >
-                          <Plus className="w-4 h-4 mr-2" />
-                          Créer une tâche
-                        </Button> */}
                       </CardContent>
                     </Card>
                   ) : (
