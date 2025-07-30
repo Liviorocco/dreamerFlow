@@ -4,7 +4,7 @@ import { getUserFromRequest } from "@/lib/auth";
 import { successResponse, errorResponse } from "@/lib/api-response";
 import { z } from "zod";
 
-// Schéma pour gérer le cas dailyStartTime / dailyEndTime qui peuvent être undefined OU null
+// Schéma avec `dayName` optionnel
 const taskInputSchema = z.object({
   title: z.string().min(1, "Le titre est requis").max(100),
   description: z.string().max(500).optional(),
@@ -14,6 +14,7 @@ const taskInputSchema = z.object({
   dailyStartTime: z.union([z.string().datetime(), z.null()]).optional(),
   dailyEndTime: z.union([z.string().datetime(), z.null()]).optional(),
   sendNotif: z.boolean().default(false),
+  dayName: z.string().optional(), // 👈 optionnel ici
 });
 
 const batchSchema = z.array(taskInputSchema);
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest) {
       category: "DAILY" as const,
       sendNotif: task.sendNotif,
       userId,
+      ...(task.dayName ? { dayName: task.dayName } : {}),
       ...(task.dailyStartTime
         ? { dailyStartTime: new Date(task.dailyStartTime) }
         : {}),

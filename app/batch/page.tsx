@@ -108,6 +108,7 @@ export default function AddDailyTasksPage() {
   const { user, logout } = useAuth();
   const [newNotif, setNewNotif] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<string>("");
 
   const router = useRouter();
 
@@ -208,6 +209,7 @@ export default function AddDailyTasksPage() {
             sendNotif: task.sendNotif,
             dailyStartTime: null,
             dailyEndTime: null,
+            dayName: selectedDay,
           },
         ];
       }
@@ -230,6 +232,7 @@ export default function AddDailyTasksPage() {
             endTime && endTime.trim() !== ""
               ? new Date(`${dateStr}T${endTime}:00Z`).toISOString()
               : null,
+          dayName: selectedDay,
         };
       });
     });
@@ -454,12 +457,19 @@ export default function AddDailyTasksPage() {
                   <select
                     className="border p-2 rounded-md w-full sm:w-64 cursor-pointer"
                     value={selectedDayByTask[index] || ""}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const selectedIso = e.target.value;
+
+                      const selectedDayObj = days.find(
+                        (d) => d.iso === selectedIso
+                      );
+
+                      setSelectedDay(selectedDayObj?.label || "");
                       setSelectedDayByTask((prev) => ({
                         ...prev,
-                        [index]: e.target.value,
-                      }))
-                    }
+                        [index]: selectedIso,
+                      }));
+                    }}
                     aria-label={`Sélectionner un jour pour la tâche ${
                       index + 1
                     }`}

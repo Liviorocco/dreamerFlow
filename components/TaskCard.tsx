@@ -57,6 +57,8 @@ export function TaskCard({
       setPendingCompleteChecked(checked);
       setShowWishCompleteDialog(true);
       return;
+    } else if (task.category === "WISH" && task.completed && !checked) {
+      return;
     }
 
     setIsCompleting(true);
@@ -234,6 +236,26 @@ export function TaskCard({
                 {getPriorityDetails(task.priority).label}
               </Badge>
 
+              {task.category === "DAILY" && (
+                <div className="flex items-center space-x-1 text-sm text-gray-500">
+                  <span>📅</span>
+                  <span>
+                    {(() => {
+                      const todayName = new Date().toLocaleDateString("fr-FR", {
+                        weekday: "long",
+                      });
+                      if (
+                        !task.dayName ||
+                        task.dayName.toLowerCase() === todayName.toLowerCase()
+                      ) {
+                        return "Aujourd'hui";
+                      }
+                      return task.dayName;
+                    })()}
+                  </span>
+                </div>
+              )}
+
               {task.dailyStartTime && (
                 <div className="flex items-center space-x-1 text-sm text-gray-500">
                   <Clock className="h-3 w-3" />
@@ -242,8 +264,8 @@ export function TaskCard({
                     {task.dailyStartTime && task.dailyEndTime && " - "}
                     {task.dailyEndTime && formatTime(task.dailyEndTime)}
                   </span>
-                  <span>{" / "}</span>
-                  <span>{formatDate(task.dailyStartTime)}</span>
+                  {/* <span>{" / "}</span>
+                  <span>{formatDate(task.dailyStartTime)}</span> */}
                 </div>
               )}
 

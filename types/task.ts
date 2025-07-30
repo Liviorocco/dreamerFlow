@@ -16,6 +16,7 @@ export interface Task {
   monthlyWeeks?: number[] | null;
   yearlyMonths?: number[] | null;
   sendNotif?: boolean;
+  dayName?: string | null;
 }
 
 export interface CreateTaskData {
