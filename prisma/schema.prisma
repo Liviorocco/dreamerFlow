@@ -43,6 +43,7 @@ model Task {
   dueDate        DateTime?   @map("due_date")
   sendNotif      Boolean   @default(false)
   isNotified      Boolean   @default(false)
+  dayName        String?
 
   // Pour les tâches quotidiennes
   dailyStartTime DateTime? @map("daily_start_time") // Heure de début
