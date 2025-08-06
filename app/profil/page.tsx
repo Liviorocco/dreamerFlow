@@ -11,7 +11,7 @@ import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 export default function MonProfil() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, refreshUser } = useAuth();
 
   const router = useRouter();
 
@@ -59,6 +59,7 @@ export default function MonProfil() {
       const json = await res.json();
 
       if (res.ok) {
+        refreshUser();
         showCustomToast({ message: "Profil mis à jour", type: "success" });
         setEditing(false);
       } else {
