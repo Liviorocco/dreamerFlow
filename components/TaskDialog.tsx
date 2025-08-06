@@ -36,6 +36,7 @@ import {
 import { PRIORITY_OPTIONS } from "@/constants/priorityOptions";
 import { formatTime } from "@/helpers/formatDate";
 
+// ⚠️ On stocke UN SEUL nombre pour weekly/monthly/yearly (compat backend gérée au submit)
 const taskSchema = z.object({
   title: z.string().min(1, "Le titre est requis").max(100),
   description: z.string().max(500).optional(),
@@ -44,9 +45,13 @@ const taskSchema = z.object({
   dueDate: z.string().optional(),
   dailyStartTime: z.string().optional(),
   dailyEndTime: z.string().optional(),
-  weeklyDays: z.array(z.number()).optional(),
-  monthlyWeeks: z.array(z.number()).optional(),
-  yearlyMonths: z.array(z.number()).optional(),
+
+  // Un seul choix
+  weeklyDay: z.number().optional(),
+  monthlyWeek: z.number().optional(),
+  yearlyMonth: z.number().optional(),
+
+  // Notifications
   sendNotif: z.boolean().optional(),
 });
 
@@ -90,9 +95,12 @@ export function TaskDialog({
       type: "TODO",
       dailyStartTime: "",
       dailyEndTime: "",
-      weeklyDays: [],
-      monthlyWeeks: [],
-      yearlyMonths: [],
+
+      // valeurs unitaires
+      weeklyDay: undefined,
+      monthlyWeek: undefined,
+      yearlyMonth: undefined,
+
       sendNotif: false,
     },
   });
@@ -103,6 +111,11 @@ export function TaskDialog({
   useEffect(() => {
     if (task) {
       setCategory(task.category);
+
+      // Compat : si ancien task.* est tableau, on prend le 1er élément
+      const toSingle = (v: any, fallback?: number) =>
+        Array.isArray(v) ? v[0] : typeof v === "number" ? v : fallback;
+
       reset({
         title: task.title,
         description: task.description || "",
@@ -110,9 +123,11 @@ export function TaskDialog({
         type: task.type,
         dailyStartTime: formatTime(task.dailyStartTime) || "",
         dailyEndTime: formatTime(task.dailyEndTime) || "",
-        weeklyDays: task.weeklyDays || [],
-        monthlyWeeks: task.monthlyWeeks || [],
-        yearlyMonths: task.yearlyMonths || [],
+
+        weeklyDay: toSingle(task.weeklyDay ?? task.weeklyDays, undefined),
+        monthlyWeek: toSingle(task.monthlyWeek ?? task.monthlyWeeks, undefined),
+        yearlyMonth: toSingle(task.yearlyMonth ?? task.yearlyMonths, undefined),
+
         sendNotif: task.sendNotif ?? false,
       });
     } else {
@@ -123,9 +138,11 @@ export function TaskDialog({
         type: "TODO",
         dailyStartTime: "",
         dailyEndTime: "",
-        weeklyDays: [],
-        monthlyWeeks: [],
-        yearlyMonths: [],
+
+        weeklyDay: undefined,
+        monthlyWeek: undefined,
+        yearlyMonth: undefined,
+
         sendNotif: false,
       });
       setCategory(null);
@@ -134,10 +151,8 @@ export function TaskDialog({
 
   const toLocalDateTime = (time: string): Date | null => {
     if (!time) return null;
-
     const [hours, minutes] = time.split(":").map(Number);
     const now = new Date();
-
     return new Date(
       now.getFullYear(),
       now.getMonth(),
@@ -149,18 +164,12 @@ export function TaskDialog({
     );
   };
 
-  const parseCheckboxValues = (values: any): number[] => {
-    if (!values) return [];
-    return Array.isArray(values)
-      ? values.map((v) => Number(v))
-      : [Number(values)];
-  };
-
   const onSubmit = async (data: TaskFormData) => {
     if (!category) return;
 
     setIsSubmitting(true);
     try {
+      // Base payload
       const payload: any = {
         ...data,
         category,
@@ -168,16 +177,28 @@ export function TaskDialog({
         dailyEndTime: data.dailyEndTime || undefined,
       };
 
+      // DAILY → convertir en Date locale
       if (category === "DAILY") {
         payload.dailyStartTime = toLocalDateTime(data.dailyStartTime as any);
         payload.dailyEndTime = toLocalDateTime(data.dailyEndTime as any);
-      } else if (category === "WEEKLY") {
-        payload.weeklyDays = parseCheckboxValues(data.weeklyDays);
-      } else if (category === "MONTHLY") {
-        payload.monthlyWeeks = parseCheckboxValues(data.monthlyWeeks);
-      } else if (category === "YEARLY") {
-        payload.yearlyMonths = parseCheckboxValues(data.yearlyMonths);
       }
+
+      // WEEKLY/MONTHLY/YEARLY → compat backend : renvoyer des tableaux
+      if (category === "WEEKLY") {
+        payload.weeklyDays =
+          data.weeklyDay !== undefined ? [data.weeklyDay] : [];
+      } else if (category === "MONTHLY") {
+        payload.monthlyWeeks =
+          data.monthlyWeek !== undefined ? [data.monthlyWeek] : [];
+      } else if (category === "YEARLY") {
+        payload.yearlyMonths =
+          data.yearlyMonth !== undefined ? [data.yearlyMonth] : [];
+      }
+
+      // Nettoyage : enlever les champs unitaires pour éviter le bruit côté API
+      delete payload.weeklyDay;
+      delete payload.monthlyWeek;
+      delete payload.yearlyMonth;
 
       await onSave(payload);
       reset();
@@ -196,13 +217,12 @@ export function TaskDialog({
     onOpenChange(false);
   };
 
-  // --- Nouvelle logique de désactivation progressive ---
-
+  // Champs conditionnels par catégorie (version "un seul choix")
   const renderCategoryFields = () => {
     switch (category || categs) {
       case "DAILY":
         return (
-          <div className="flex space-x-4">
+          <div className="flex flex-col sm:flex-row sm:space-x-4 gap-3 sm:gap-0">
             <div className="flex-1">
               <Label>Heure de début</Label>
               <Input type="time" {...register("dailyStartTime")} />
@@ -224,123 +244,78 @@ export function TaskDialog({
         );
 
       case "WEEKLY": {
-        const selectedDays = watch("weeklyDays") || [];
-        const maxSelectedDay = selectedDays.length
-          ? Math.max(...selectedDays)
-          : 0;
-
-        const options = weeklyDaysOptions.map((d) => ({
-          label: d.label,
-          value: d.value.toString(),
-          disabled: maxSelectedDay ? d.value < maxSelectedDay : false,
-        }));
-
-        const handleChange = (value: string[]) => {
-          const filtered = value
-            .map(Number)
-            .filter((v) => !maxSelectedDay || v >= maxSelectedDay)
-            .sort((a, b) => a - b);
-
-          setValue("weeklyDays", filtered, {
-            shouldValidate: true,
-            shouldDirty: true,
-          });
-        };
-
+        const selected = watch("weeklyDay");
         return (
           <div>
-            <Label>Jours</Label>
+            <Label>Jour</Label>
             <AntdSelect
-              mode="multiple"
               allowClear
-              placeholder="Sélectionner les jours"
+              placeholder="Sélectionner le jour"
               style={{ width: "100%" }}
-              value={selectedDays.map(String)}
-              onChange={handleChange}
-              options={options}
-              getPopupContainer={(trigger) => trigger.parentNode}
+              value={selected !== undefined ? String(selected) : undefined}
+              onChange={(value) =>
+                setValue("weeklyDay", value ? Number(value) : undefined, {
+                  shouldValidate: true,
+                  shouldDirty: true,
+                })
+              }
+              options={weeklyDaysOptions.map((d) => ({
+                label: d.label,
+                value: String(d.value),
+              }))}
+              getPopupContainer={(trigger) => trigger.parentNode as HTMLElement}
             />
           </div>
         );
       }
 
       case "MONTHLY": {
-        const selectedWeeks = watch("monthlyWeeks") || [];
-        const maxSelectedWeek = selectedWeeks.length
-          ? Math.max(...selectedWeeks)
-          : 0;
-
-        const options = weeklyOptions.map((week) => ({
-          label: week.label,
-          value: week.value.toString(),
-          disabled: maxSelectedWeek ? week.value < maxSelectedWeek : false,
-        }));
-
-        const handleChange = (value: string[]) => {
-          const filtered = value
-            .map(Number)
-            .filter((v) => !maxSelectedWeek || v >= maxSelectedWeek)
-            .sort((a, b) => a - b);
-
-          setValue("monthlyWeeks", filtered, {
-            shouldValidate: true,
-            shouldDirty: true,
-          });
-        };
-
+        const selected = watch("monthlyWeek");
         return (
           <div>
-            <Label>Semaines</Label>
+            <Label>Semaine</Label>
             <AntdSelect
-              mode="multiple"
               allowClear
-              placeholder="Sélectionner les semaines"
+              placeholder="Sélectionner la semaine"
               style={{ width: "100%" }}
-              value={selectedWeeks.map(String)}
-              onChange={handleChange}
-              options={options}
-              getPopupContainer={(trigger) => trigger.parentNode}
+              value={selected !== undefined ? String(selected) : undefined}
+              onChange={(value) =>
+                setValue("monthlyWeek", value ? Number(value) : undefined, {
+                  shouldValidate: true,
+                  shouldDirty: true,
+                })
+              }
+              options={weeklyOptions.map((w) => ({
+                label: w.label,
+                value: String(w.value),
+              }))}
+              getPopupContainer={(trigger) => trigger.parentNode as HTMLElement}
             />
           </div>
         );
       }
 
       case "YEARLY": {
-        const selectedMonths = watch("yearlyMonths") || [];
-        const maxSelectedMonth = selectedMonths.length
-          ? Math.max(...selectedMonths)
-          : 0;
-
-        const options = yearlyMonthsOptions.map((month) => ({
-          label: month.label,
-          value: month.value.toString(),
-          disabled: maxSelectedMonth ? month.value < maxSelectedMonth : false,
-        }));
-
-        const handleChange = (value: string[]) => {
-          const filtered = value
-            .map(Number)
-            .filter((v) => !maxSelectedMonth || v >= maxSelectedMonth)
-            .sort((a, b) => a - b);
-
-          setValue("yearlyMonths", filtered, {
-            shouldValidate: true,
-            shouldDirty: true,
-          });
-        };
-
+        const selected = watch("yearlyMonth");
         return (
           <div>
             <Label>Mois</Label>
             <AntdSelect
-              mode="multiple"
               allowClear
-              placeholder="Sélectionner les mois"
+              placeholder="Sélectionner le mois"
               style={{ width: "100%" }}
-              value={selectedMonths.map(String)}
-              onChange={handleChange}
-              options={options}
-              getPopupContainer={(trigger) => trigger.parentNode}
+              value={selected !== undefined ? String(selected) : undefined}
+              onChange={(value) =>
+                setValue("yearlyMonth", value ? Number(value) : undefined, {
+                  shouldValidate: true,
+                  shouldDirty: true,
+                })
+              }
+              options={yearlyMonthsOptions.map((m) => ({
+                label: m.label,
+                value: String(m.value),
+              }))}
+              getPopupContainer={(trigger) => trigger.parentNode as HTMLElement}
             />
           </div>
         );
@@ -353,6 +328,7 @@ export function TaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
+      {/* Espace latéral mobile seulement */}
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>
@@ -362,15 +338,7 @@ export function TaskDialog({
               ? "Nouveau souhait"
               : "Nouvelle tâche"}
           </DialogTitle>
-          {/* <DialogDescription>
-            {task
-              ? "Modifiez les détails de votre tâche."
-              : category
-              ? category === "WISH"
-                ? ""
-                : ``
-              : ""}
-          </DialogDescription> */}
+
           <DialogDescription>
             {task
               ? "Modifiez les détails de votre tâche."
@@ -449,6 +417,7 @@ export function TaskDialog({
                 </p>
               )}
             </div>
+
             {category !== "WISH" && (
               <>
                 <div className="space-y-2">
