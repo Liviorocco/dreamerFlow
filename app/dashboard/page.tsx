@@ -379,9 +379,15 @@ export default function Dashboard() {
                 {open && (
                   <div
                     ref={notifMenuRef}
-                    className="absolute right-2 top-2 w-96 bg-white shadow-lg rounded-lg z-50 max-h-96 overflow-y-auto border"
+                    className="
+                                absolute 
+                                top-2 
+                                left-1/2 -translate-x-1/2 w-[90%]     /* mobile : centré, 90% largeur */
+                                sm:left-auto sm:right-2 sm:translate-x-0 sm:w-96 /* desktop : position d'origine */
+                                bg-white shadow-lg rounded-lg z-50 max-h-96 overflow-y-auto border
+                              "
                   >
-                    <div className="p-2  font-semibold">Notifications</div>
+                    <div className="p-2 font-semibold">Notifications</div>
                     {listNotifications.length === 0 ? (
                       <div className="p-4 text-gray-500 text-sm">
                         Aucune notification
@@ -406,6 +412,7 @@ export default function Dashboard() {
                     )}
                   </div>
                 )}
+
                 <div className="hidden sm:flex items-center space-x-2 text-sm text-gray-600">
                   <span>Bienvenue,</span>
                   <span className="font-medium">{user.name || user.email}</span>
@@ -466,32 +473,37 @@ export default function Dashboard() {
             className="w-full"
           >
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6 gap-4">
-              <TabsList className="grid w-full lg:w-auto grid-cols-3 lg:grid-cols-5 gap-1">
-                {tabsConfig.map((tab) => {
-                  const Icon = tab.icon;
-                  return (
-                    <TabsTrigger
-                      key={tab.value}
-                      value={tab.value}
-                      className="flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all duration-200"
-                    >
-                      <Icon className={`w-4 h-4 ${tab.color}`} />
-                      <span className="hidden sm:inline">{tab.label}</span>
-                    </TabsTrigger>
-                  );
-                })}
-              </TabsList>
-              <div className="flex items-center gap-2">
+              {/* Tabs en slider horizontal sur mobile */}
+              <div className="w-full overflow-x-auto">
+                <TabsList className="flex lg:grid lg:w-auto lg:grid-cols-5 gap-1 min-w-max">
+                  {tabsConfig.map((tab) => {
+                    const Icon = tab.icon;
+                    return (
+                      <TabsTrigger
+                        key={tab.value}
+                        value={tab.value}
+                        className="flex items-center gap-2 px-3 py-2 text-sm font-medium transition-all duration-200 whitespace-nowrap"
+                      >
+                        <Icon className={`w-4 h-4 ${tab.color}`} />
+                        <span className="hidden sm:inline">{tab.label}</span>
+                      </TabsTrigger>
+                    );
+                  })}
+                </TabsList>
+              </div>
+
+              {/* Boutons responsives */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto mt-2 sm:mt-0">
                 <Button
                   onClick={openCreateDialog}
-                  className="bg-blue-600 hover:bg-blue-700 transition-all duration-200 transform hover:scale-105"
+                  className="bg-blue-600 hover:bg-blue-700 transition-all duration-200 transform hover:scale-105 text-sm px-3 py-2"
                 >
                   <Plus className="w-4 h-4 mr-2" />
                   Nouvelle tâche
                 </Button>
                 <Button
                   onClick={() => router.push("/batch")}
-                  className="bg-emerald-600 hover:bg-emerald-700 transition-all duration-200 transform hover:scale-105"
+                  className="bg-emerald-600 hover:bg-emerald-700 transition-all duration-200 transform hover:scale-105 text-sm px-3 py-2"
                 >
                   Planifier tâche
                 </Button>
@@ -516,10 +528,12 @@ export default function Dashboard() {
                     </Card>
                   ) : (
                     <div
-                      className={`flex flex-col gap-4 overflow-y-auto pr-2`}
+                      className="flex flex-col gap-3 overflow-y-auto pr-2 sm:pr-3 -mr-2 sm:-mr-3"
                       style={{
-                        maxHeight: "calc(100vh - 385px)",
-                        height: "calc(100vh - 385px)",
+                        // Mobile: laisse plus d'air; Desktop: conserve la hauteur fixe
+                        maxHeight: "calc(100vh - 300px)",
+                        height: "calc(100vh - 300px)",
+                        WebkitOverflowScrolling: "touch",
                       }}
                     >
                       {tasks.map((task) => (

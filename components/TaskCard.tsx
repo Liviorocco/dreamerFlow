@@ -115,34 +115,41 @@ export function TaskCard({
                 checked={task.completed}
                 onCheckedChange={handleToggleComplete}
                 disabled={isCompleting}
-                className="mt-1"
+                className="mt-1 mr-0 sm:mt-7 sm:mr-4"
               />
               <div className="flex-1 min-w-0">
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <h3
-                    className={`font-semibold ${
+                    className={`font-semibold text-sm sm:text-base truncate ${
                       task.completed
                         ? "line-through text-gray-500"
                         : "text-gray-900"
                     }`}
+                    title={task.title}
                   >
                     {task.title}
                   </h3>
+
                   <Badge
                     variant="outline"
-                    className={`text-gray-500 ${
+                    className={`text-gray-500 shrink-0 ${
                       task?.completed ? "border-gray-500" : ""
                     }`}
                   >
                     {getTypeTaskLabel(task?.type)}
                   </Badge>
+
                   {task.sendNotif && (
-                    <Bell className="text-yellow-500 mt-[5px]" size={18} />
+                    <Bell
+                      className="text-yellow-500 mt-[2px] sm:mt-[5px] shrink-0"
+                      size={16}
+                    />
                   )}
                 </div>
+
                 {task.description && (
                   <p
-                    className={`text-sm mt-1 ${
+                    className={`hidden sm:block text-xs sm:text-sm mt-1 line-clamp-2 ${
                       task.completed
                         ? "line-through text-gray-400"
                         : "text-gray-600"
@@ -226,20 +233,23 @@ export function TaskCard({
           </div>
         </CardHeader>
 
-        <CardContent className="pt-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
+        <CardContent className="pt-0 ml-0 sm:ml-[40px]">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            {/* Ligne d'infos (badges + calendrier + heures) */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-gray-500">
               <Badge
                 variant="secondary"
-                className={getPriorityDetails(task.priority).class}
+                className={`text-[11px] sm:text-xs ${
+                  getPriorityDetails(task.priority).class
+                }`}
               >
                 {getPriorityDetails(task.priority).label}
               </Badge>
 
               {task.category === "DAILY" && (
-                <div className="flex items-center space-x-1 text-sm text-gray-500">
+                <div className="flex items-center gap-1">
                   <span>📅</span>
-                  <span>
+                  <span className="whitespace-nowrap">
                     {(() => {
                       const todayName = new Date().toLocaleDateString("fr-FR", {
                         weekday: "long",
@@ -257,52 +267,59 @@ export function TaskCard({
               )}
 
               {task.dailyStartTime && (
-                <div className="flex items-center space-x-1 text-sm text-gray-500">
+                <div className="flex items-center gap-1">
                   <Clock className="h-3 w-3" />
-                  <span>
+                  <span className="whitespace-nowrap">
                     {task.dailyStartTime && formatTime(task.dailyStartTime)}
                     {task.dailyStartTime && task.dailyEndTime && " - "}
                     {task.dailyEndTime && formatTime(task.dailyEndTime)}
                   </span>
-                  {/* <span>{" / "}</span>
-                  <span>{formatDate(task.dailyStartTime)}</span> */}
                 </div>
               )}
 
               {task.dueDate && (
-                <div className="flex items-center space-x-1 text-sm text-gray-500">
+                <div className="flex items-center gap-1">
                   <Calendar className="h-3 w-3" />
-                  <span>{formatDate(task.dueDate)}</span>
+                  <span className="whitespace-nowrap">
+                    {formatDate(task.dueDate)}
+                  </span>
                 </div>
               )}
 
-              {task.weeklyDays && task.weeklyDays.length > 0 && (
-                <div className="flex items-center space-x-1 text-sm text-gray-500">
+              {task.weeklyDays && task.weeklyDays?.length > 0 && (
+                <div className="flex items-center gap-1">
                   <span>📅</span>
-                  <span>{getWeeklyDaysLabel(task.weeklyDays)}</span>
+                  <span className="truncate max-w-[180px] sm:max-w-none">
+                    {getWeeklyDaysLabel(task.weeklyDays)}
+                  </span>
                 </div>
               )}
 
-              {/* Semaines mensuelles */}
-              {task.monthlyWeeks && task.monthlyWeeks.length > 0 && (
-                <div className="flex items-center space-x-1 text-sm text-gray-500">
+              {task.monthlyWeeks && task.monthlyWeeks?.length > 0 && (
+                <div className="flex items-center gap-1">
                   <span>🗓️</span>
-                  <span>{getMonthlyWeeksLabel(task.monthlyWeeks)}</span>
+                  <span className="truncate max-w-[180px] sm:max-w-none">
+                    {getMonthlyWeeksLabel(task.monthlyWeeks)}
+                  </span>
                 </div>
               )}
 
-              {/* Mois annuels */}
-              {task.yearlyMonths && task.yearlyMonths.length > 0 && (
-                <div className="flex items-center space-x-1 text-sm text-gray-500">
+              {task.yearlyMonths && task.yearlyMonths?.length > 0 && (
+                <div className="flex items-center gap-1">
                   <span>📆</span>
-                  <span>{getYearlyMonthsLabel(task.yearlyMonths)}</span>
+                  <span className="truncate max-w-[180px] sm:max-w-none">
+                    {getYearlyMonthsLabel(task.yearlyMonths)}
+                  </span>
                 </div>
               )}
             </div>
 
-            <div className="flex items-center space-x-1 text-xs text-gray-400">
+            {/* Date de création à droite / en bas sur mobile */}
+            <div className="hidden sm:flex items-center gap-1 text-[11px] sm:text-xs text-gray-400">
               <Clock className="h-3 w-3" />
-              <span>{formatDate(task.createdAt)}</span>
+              <span className="whitespace-nowrap">
+                {formatDate(task.createdAt)}
+              </span>
             </div>
           </div>
         </CardContent>
