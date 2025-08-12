@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { apiClient } from "@/lib/api-client";
@@ -35,9 +35,33 @@ import Loader from "@/components/ui/Loader";
 import { useTaskNotifications } from "@/hooks/useTaskNotification";
 import Congratulations from "@/components/Confetti";
 import { AvatarImage } from "@radix-ui/react-avatar";
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/components/ui/select";
+
+const daysOfWeek = [
+  "Lundi",
+  "Mardi",
+  "Mercredi",
+  "Jeudi",
+  "Vendredi",
+  "Samedi",
+  "Dimanche",
+];
 
 export default function Dashboard() {
   const { user, logout, loading: authLoading } = useAuth();
+
+  const todayIndex = new Date().getDay();
+  const adjustedIndex = todayIndex === 0 ? 6 : todayIndex - 1;
+  const todayLabel = daysOfWeek[adjustedIndex];
+
+  // État pour la valeur sélectionnée
+  const [selectedDay, setSelectedDay] = useState(todayLabel);
 
   useTaskNotifications(
     user && user.id !== undefined && user.id !== null ? +user.id : undefined,
@@ -167,6 +191,22 @@ export default function Dashboard() {
       if (withLoading) setIsLoading(false);
     }
   };
+
+  console.log("tasks", tasks);
+
+  const filteredTasks = useMemo(() => {
+    if (activeTab !== "DAILY") {
+      return tasks;
+    }
+
+    if (selectedDay === todayLabel) {
+      return tasks.filter(
+        (task) => !task.dayName || task.dayName === todayLabel
+      );
+    } else {
+      return tasks.filter((task) => task.dayName === selectedDay);
+    }
+  }, [tasks, selectedDay, todayLabel, activeTab]);
 
   const handleCreateTask = async (taskData: any) => {
     try {
@@ -492,7 +532,6 @@ export default function Dashboard() {
                 </TabsList>
               </div>
 
-              {/* Boutons responsives */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto mt-2 sm:mt-0">
                 <Button
                   onClick={openCreateDialog}
@@ -512,17 +551,36 @@ export default function Dashboard() {
 
             <Loader loading={isLoading} />
 
+            {activeTab == "DAILY" && (
+              <div className="mb-4 w-full sm:w-64">
+                <Select value={selectedDay} onValueChange={setSelectedDay}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Choisir un jour" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {daysOfWeek.map((day) => (
+                      <SelectItem key={day} value={day}>
+                        {day === todayLabel ? "Aujourd'hui" : day}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
             {tabsConfig.map((tab) => (
               <TabsContent key={tab.value} value={tab.value} className="mt-6">
                 <div className="">
-                  {tasks.length === 0 ? (
+                  {filteredTasks.length === 0 ? (
                     <Card className="col-span-full">
                       <CardContent className="flex flex-col items-center justify-center py-12">
                         <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
                           <tab.icon className={`w-8 h-8 ${tab.color}`} />
                         </div>
                         <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                          Aucune tâche {tab.label.toLowerCase()}
+                          {tab.value === "WISH"
+                            ? "Aucun souhait pour le moment."
+                            : `Aucune tâche ${tab.label.toLowerCase()}`}
                         </h3>
                       </CardContent>
                     </Card>
@@ -536,7 +594,7 @@ export default function Dashboard() {
                         WebkitOverflowScrolling: "touch",
                       }}
                     >
-                      {tasks.map((task) => (
+                      {filteredTasks?.map((task) => (
                         <TaskCard
                           key={task.id}
                           task={task}
@@ -554,9 +612,11 @@ export default function Dashboard() {
               </TabsContent>
             ))}
           </Tabs>
+
           <ProgressBar
             total={tasks?.length || 0}
             completed={completedTasks?.length || 0}
+            activeTab={activeTab}
           />
         </main>
 
