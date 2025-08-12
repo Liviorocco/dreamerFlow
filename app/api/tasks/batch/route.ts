@@ -15,6 +15,12 @@ const taskInputSchema = z.object({
   dailyEndTime: z.union([z.string().datetime(), z.null()]).optional(),
   sendNotif: z.boolean().default(false),
   dayName: z.string().optional(), // 👈 optionnel ici
+  notifDelay: z
+    .number()
+    .min(0, "Le délai doit être au moins 1")
+    .nullable()
+    .optional(),
+  notifDelayUnit: z.enum(["minutes", "hours"]).optional(),
 });
 
 const batchSchema = z.array(taskInputSchema);
@@ -55,6 +61,8 @@ export async function POST(request: NextRequest) {
       ...(task.dailyEndTime
         ? { dailyEndTime: new Date(task.dailyEndTime) }
         : {}),
+      ...(task.notifDelay ? { notifDelay: task.notifDelay } : {}),
+      ...(task.notifDelayUnit ? { notifDelayUnit: task.notifDelayUnit } : {}),
     }));
 
     const created = await prisma.task.createMany({ data });

@@ -53,6 +53,8 @@ const taskSchema = z.object({
 
   // Notifications
   sendNotif: z.boolean().optional(),
+  notifDelay: z.number().optional(),
+  notifDelayUnit: z.enum(["minutes", "hours"]).optional(),
 });
 
 type TaskFormData = z.infer<typeof taskSchema>;
@@ -102,9 +104,12 @@ export function TaskDialog({
       yearlyMonth: undefined,
 
       sendNotif: false,
+      notifDelay: 0,
+      notifDelayUnit: "minutes",
     },
   });
 
+  const notifDelay = watch("notifDelay") ?? 0;
   const priority = watch("priority");
   const dailyStartTime = watch("dailyStartTime");
 
@@ -129,6 +134,8 @@ export function TaskDialog({
         yearlyMonth: toSingle(task.yearlyMonth ?? task.yearlyMonths, undefined),
 
         sendNotif: task.sendNotif ?? false,
+        notifDelay: task.notifDelay ?? 0,
+        notifDelayUnit: task.notifDelayUnit ?? "minutes",
       });
     } else {
       reset({
@@ -144,6 +151,8 @@ export function TaskDialog({
         yearlyMonth: undefined,
 
         sendNotif: false,
+        notifDelay: 0,
+        notifDelayUnit: "minutes",
       });
       setCategory(null);
     }
@@ -178,9 +187,15 @@ export function TaskDialog({
       };
 
       // DAILY → convertir en Date locale
+
       if (category === "DAILY") {
         payload.dailyStartTime = toLocalDateTime(data.dailyStartTime as any);
         payload.dailyEndTime = toLocalDateTime(data.dailyEndTime as any);
+
+        if (data.sendNotif) {
+          payload.notifDelay = data.notifDelay;
+          payload.notifDelayUnit = data.notifDelayUnit;
+        }
       }
 
       // WEEKLY/MONTHLY/YEARLY → compat backend : renvoyer des tableaux
@@ -454,6 +469,38 @@ export function TaskDialog({
                       setValue("sendNotif", checked, { shouldDirty: true })
                     }
                   />
+
+                  {watch("sendNotif") && (
+                    <div className="flex items-center space-x-2">
+                      <Input
+                        type="number"
+                        min={1}
+                        className="w-16"
+                        {...register("notifDelay", { valueAsNumber: true })}
+                      />
+                      <Select
+                        value={watch("notifDelayUnit")}
+                        onValueChange={(val) =>
+                          setValue(
+                            "notifDelayUnit",
+                            val as "minutes" | "hours",
+                            {
+                              shouldDirty: true,
+                              shouldValidate: true,
+                            }
+                          )
+                        }
+                      >
+                        <SelectTrigger className="w-24">
+                          <SelectValue placeholder="Unité" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="minutes">minutes</SelectItem>
+                          <SelectItem value="hours">heures</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                 </div>
               </>
             )}
