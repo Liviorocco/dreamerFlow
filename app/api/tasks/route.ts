@@ -18,11 +18,19 @@ const createTaskSchema = z.object({
   type: z.enum(["TODO", "GOAL", "WISH"]).default("TODO"),
   dueDate: z.string().datetime().optional(),
   sendNotif: z.boolean().default(false),
+
   dailyStartTime: z.string().datetime().nullable().optional(),
   dailyEndTime: z.string().datetime().nullable().optional(),
   weeklyDays: z.array(z.number().min(1).max(7)).optional(),
   monthlyWeeks: z.array(z.number().min(1).max(5)).optional(),
   yearlyMonths: z.array(z.number().min(1).max(12)).optional(),
+
+  notifDelay: z
+    .number()
+    .min(0, "Le délai doit être au moins 1")
+    .nullable()
+    .optional(),
+  notifDelayUnit: z.enum(["minutes", "hours"]).optional(),
 });
 
 // Fonction utilitaire pour ajouter les headers CORS
@@ -160,6 +168,8 @@ export async function POST(request: NextRequest) {
       monthlyWeeks,
       yearlyMonths,
       sendNotif,
+      notifDelay, // ✅
+      notifDelayUnit, // ✅
     } = createTaskSchema.parse(body);
 
     const data: any = {
@@ -168,13 +178,18 @@ export async function POST(request: NextRequest) {
       priority,
       category,
       type,
-      userId: Number(userPayload.userId), // conversion ici
+      userId: Number(userPayload.userId),
       sendNotif,
     };
 
     if (category === "DAILY") {
       data.dailyStartTime = dailyStartTime ? new Date(dailyStartTime) : null;
       data.dailyEndTime = dailyEndTime ? new Date(dailyEndTime) : null;
+
+      if (sendNotif) {
+        data.notifDelay = notifDelay ?? null;
+        data.notifDelayUnit = notifDelayUnit ?? null;
+      }
     }
 
     if (category === "WEEKLY") {

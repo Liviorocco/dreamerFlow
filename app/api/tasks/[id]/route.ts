@@ -4,22 +4,45 @@ import { getUserFromRequest } from "@/lib/auth";
 import { successResponse, errorResponse } from "@/lib/api-response";
 import { z } from "zod";
 
-const updateTaskSchema = z.object({
-  title: z.string().min(1).max(100).optional(),
-  description: z.string().max(500).optional().nullable(),
-  completed: z.boolean().optional(),
-  priority: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
-  category: z.enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY", "WISH"]).optional(),
-  type: z.enum(["TODO", "GOAL", "WISH"]).optional(),
-  dueDate: z.string().datetime().optional(),
-  dailyStartTime: z.string().datetime().optional(),
-  dailyEndTime: z.string().datetime().optional(),
-  dateWishCompleted: z.string().datetime().optional(),
-  weeklyDays: z.array(z.number().int().min(0).max(6)).optional(),
-  monthlyWeeks: z.array(z.number().int().min(1).max(4)).optional(),
-  yearlyMonths: z.array(z.number().int().min(1).max(12)).optional(),
-  sendNotif: z.boolean().optional(),
-});
+const updateTaskSchema = z
+  .object({
+    title: z.string().min(1).max(100).optional(),
+    description: z.string().max(500).optional().nullable(),
+    completed: z.boolean().optional(),
+    priority: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
+    category: z
+      .enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY", "WISH"])
+      .optional(),
+    type: z.enum(["TODO", "GOAL", "WISH"]).optional(),
+    dueDate: z.string().datetime().optional(),
+
+    dailyStartTime: z.string().datetime().optional(),
+    dailyEndTime: z.string().datetime().optional(),
+    dateWishCompleted: z.string().datetime().optional(),
+
+    weeklyDays: z.array(z.number().int().min(0).max(6)).optional(),
+    monthlyWeeks: z.array(z.number().int().min(1).max(4)).optional(),
+    yearlyMonths: z.array(z.number().int().min(1).max(12)).optional(),
+
+    sendNotif: z.boolean().optional(),
+    notifDelay: z
+      .number()
+      .min(0, "Le délai doit être au moins 1")
+      .nullable()
+      .optional(),
+    notifDelayUnit: z.enum(["minutes", "hours"]).optional(),
+  })
+  .refine(
+    (data) =>
+      !data.category ||
+      data.category !== "DAILY" ||
+      (data.notifDelay !== undefined && data.notifDelayUnit !== undefined),
+    {
+      message:
+        "notifDelay et notifDelayUnit sont requis pour la catégorie DAILY",
+      path: ["notifDelay"], // pour pointer l'erreur ici
+    }
+  );
 
 // Fonction utilitaire pour ajouter les headers CORS
 function withCors(response: NextResponse) {
@@ -88,6 +111,8 @@ export async function PUT(
         weeklyDays: otherData.weeklyDays ?? undefined,
         monthlyWeeks: otherData.monthlyWeeks ?? undefined,
         yearlyMonths: otherData.yearlyMonths ?? undefined,
+        notifDelay: otherData.notifDelay ?? null,
+        notifDelayUnit: otherData.notifDelayUnit ?? null,
       },
     });
 

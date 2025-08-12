@@ -99,6 +99,8 @@ export default function AddDailyTasksPage() {
       priority: "MEDIUM",
       sendNotif: false,
       timeByDay: {},
+      notifDelay: 0,
+      notifDelayUnit: "minutes",
     },
   ]);
   const [open, setOpen] = useState(false);
@@ -190,8 +192,25 @@ export default function AddDailyTasksPage() {
         priority: "MEDIUM",
         sendNotif: false,
         timeByDay: {},
+        notifDelay: 0,
+        notifDelayUnit: "minutes",
       },
     ]);
+  };
+
+  const toLocalDateTime = (time: string): Date | null => {
+    if (!time) return null;
+    const [hours, minutes] = time.split(":").map(Number);
+    const now = new Date();
+    return new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      hours,
+      minutes,
+      0,
+      0
+    );
   };
 
   const submit = async () => {
@@ -210,6 +229,8 @@ export default function AddDailyTasksPage() {
             dailyStartTime: null,
             dailyEndTime: null,
             dayName: selectedDay,
+            notifDelay: task.notifDelay,
+            notifDelayUnit: task.notifDelayUnit,
           },
         ];
       }
@@ -224,15 +245,11 @@ export default function AddDailyTasksPage() {
           priority: task.priority,
           category: "DAILY",
           sendNotif: task.sendNotif,
-          dailyStartTime:
-            startTime && startTime.trim() !== ""
-              ? new Date(`${dateStr}T${startTime}:00Z`).toISOString()
-              : null,
-          dailyEndTime:
-            endTime && endTime.trim() !== ""
-              ? new Date(`${dateStr}T${endTime}:00Z`).toISOString()
-              : null,
+          dailyStartTime: toLocalDateTime(startTime || ""),
+          dailyEndTime: toLocalDateTime(endTime || ""),
           dayName: selectedDay,
+          notifDelay: task.notifDelay,
+          notifDelayUnit: task.notifDelayUnit,
         };
       });
     });
@@ -445,6 +462,43 @@ export default function AddDailyTasksPage() {
                       handleTaskChange(index, "sendNotif", checked === true)
                     }
                   />
+                  {task.sendNotif && (
+                    <div className="flex items-center space-x-2 mt-2">
+                      <input
+                        type="number"
+                        min={1}
+                        className="w-16 border rounded-md p-2"
+                        value={task.notifDelay || ""}
+                        onChange={(e) =>
+                          handleTaskChange(
+                            index,
+                            "notifDelay",
+                            e.target.value ? Number(e.target.value) : ""
+                          )
+                        }
+                        placeholder="Délai"
+                        aria-label={`Délai notification tâche ${index + 1}`}
+                      />
+                      <select
+                        className="border rounded-md p-2 w-24 cursor-pointer"
+                        value={task.notifDelayUnit || ""}
+                        onChange={(e) =>
+                          handleTaskChange(
+                            index,
+                            "notifDelayUnit",
+                            e.target.value
+                          )
+                        }
+                        aria-label={`Unité délai notification tâche ${
+                          index + 1
+                        }`}
+                      >
+                        <option value="">Unité</option>
+                        <option value="minutes">minutes</option>
+                        <option value="hours">heures</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
               </div>
 

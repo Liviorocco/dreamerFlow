@@ -10,6 +10,7 @@ import {
   setDay,
   setHours,
   setMinutes,
+  subMinutes,
 } from "date-fns";
 import moment from "moment";
 
@@ -51,11 +52,22 @@ async function checkAndSendNotifications() {
     let shouldNotify = false;
     let notifyTime: Date | null = null;
 
-    if (task.category === "DAILY" && task.dailyEndTime) {
-      // Calcul du moment de notification (1h avant la fin)
-      const notifyTime = subHours(new Date(task.dailyEndTime), 1);
+    if (
+      task.category === "DAILY" &&
+      task.dailyStartTime &&
+      task.notifDelay &&
+      task.notifDelayUnit
+    ) {
+      const startTime = new Date(task.dailyStartTime);
 
-      // On notifie si on est dans la même minute que notifyTime
+      let notifyTime;
+      if (task.notifDelayUnit === "hours") {
+        notifyTime = subHours(startTime, task.notifDelay);
+      } else if (task.notifDelayUnit === "minutes") {
+        notifyTime = subMinutes(startTime, task.notifDelay);
+      }
+
+      // Comparaison avec l'heure actuelle
       const diff = Math.abs(now.getTime() - notifyTime.getTime());
       if (isSameDay(now, notifyTime) && diff < 60 * 1000) {
         shouldNotify = true;
@@ -67,10 +79,10 @@ async function checkAndSendNotifications() {
       for (const day of days) {
         const targetDay = setDay(new Date(), day, { weekStartsOn: 1 });
         if (isSameDay(now, targetDay)) {
-          const notifyTime = setHours(setMinutes(targetDay, 0), 13);
+          const notifyTime = setHours(setMinutes(targetDay, 30), 8);
           if (
             now >= notifyTime &&
-            now < setHours(setMinutes(targetDay, 1), 13)
+            now < setHours(setMinutes(targetDay, 31), 8)
           ) {
             shouldNotify = true;
             break;
@@ -89,7 +101,7 @@ async function checkAndSendNotifications() {
         // Notifie le lundi de la semaine concernée à 10h00
         const firstDayOfWeek = setDay(
           new Date(now.getFullYear(), now.getMonth(), now.getDate()),
-          3,
+          1,
           { weekStartsOn: 1 }
         );
         const notifyTime = setHours(setMinutes(firstDayOfWeek, 30), 8); // 10h00
@@ -107,9 +119,7 @@ async function checkAndSendNotifications() {
       const months: number[] = task.yearlyMonths as any;
       const currentMonth = now.getMonth() + 1; // getMonth() est 0-indexé
       if (months.includes(currentMonth)) {
-        // Notifie le 1er du mois concerné à 11h00
-
-        if (now.getDate() === 15) {
+        if (now.getDate() === 1) {
           const notifyTime = setHours(
             setMinutes(new Date(now.getFullYear(), now.getMonth(), 15), 30),
             8
@@ -134,19 +144,19 @@ async function checkAndSendNotifications() {
       let message = "";
       switch (task.category) {
         case "DAILY":
-          const endDateTime = task.dailyEndTime
-            ? moment(task.dailyEndTime).locale("fr").format("DD/MM/YYYY HH:mm")
+          const endDateTime = task.dailyStartTime
+            ? moment(task.dailyStartTime).locale("fr").format("HH:mm")
             : "inconnue";
-          message = `Rappel : La tâche "${task.title}" doit être terminée avant le ${endDateTime}. Veuillez la consulter.`;
+          message = `Vous avez une tâche prévue à ${endDateTime} : "${task.title}". Merci de vous y préparer.`;
           break;
         case "WEEKLY":
-          message = `Rappel : La tâche "${task.title}" doit être terminée aujourd'hui. Veuillez la consulter.`;
+          message = `Rappel : Vous avez une tâche "${task.title}" aujourd'hui. Veuillez la consulter.`;
           break;
         case "MONTHLY":
-          message = `Rappel : La tâche "${task.title}" doit être terminée cette semaine. Veuillez la consulter.`;
+          message = `Rappel : Vous avez une tâche "${task.title}" cette semaine. Veuillez la consulter.`;
           break;
         case "YEARLY":
-          message = `Rappel : La tâche "${task.title}" doit être terminée ce mois-ci. Veuillez la consulter.`;
+          message = `Rappel : Vous avez une tâche "${task.title}" ce mois-ci. Veuillez la consulter.`;
           break;
         default:
           message = `Rappel : La tâche "${task.title}" est à consulter.`;

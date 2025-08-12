@@ -68,6 +68,9 @@ model Task {
   positiveVotes  Int       @default(0)
   negativeVotes  Int       @default(0)
 
+  notifDelay     Int?      @map("notif_delay")
+  notifDelayUnit String?   @map("notif_delay_unit") // "minutes" | "hours"
+
   notifications  Notification[]
 
   @@map("tasks")
