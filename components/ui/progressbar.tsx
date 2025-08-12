@@ -6,9 +6,14 @@ import React from "react";
 interface ProgressBarProps {
   total: number;
   completed: number;
+  activeTab?: string;
 }
 
-const ProgressBar: React.FC<ProgressBarProps> = ({ total, completed }) => {
+const ProgressBar: React.FC<ProgressBarProps> = ({
+  total,
+  completed,
+  activeTab,
+}) => {
   const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
 
   // Interpolation manuelle entre rouge (low) -> jaune (medium) -> vert (high)
@@ -35,7 +40,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({ total, completed }) => {
       <div className="flex items-center justify-between text-sm font-medium text-gray-700">
         <span>Progression</span>
         <span>
-          {completed} / {total} tâches
+          {completed} / {total} {activeTab === "WISH" ? "souhaits" : "tâches"}
         </span>
       </div>
 
