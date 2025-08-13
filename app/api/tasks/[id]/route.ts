@@ -4,7 +4,7 @@ import { getUserFromRequest } from "@/lib/auth";
 import { successResponse, errorResponse } from "@/lib/api-response";
 import { z } from "zod";
 
-const updateTaskSchema = z
+export const updateTaskSchema = z
   .object({
     title: z.string().min(1).max(100).optional(),
     description: z.string().max(500).optional().nullable(),
@@ -32,17 +32,20 @@ const updateTaskSchema = z
       .optional(),
     notifDelayUnit: z.enum(["minutes", "hours"]).optional(),
   })
-  .refine(
-    (data) =>
-      !data.category ||
-      data.category !== "DAILY" ||
-      (data.notifDelay !== undefined && data.notifDelayUnit !== undefined),
-    {
-      message:
-        "notifDelay et notifDelayUnit sont requis pour la catégorie DAILY",
-      path: ["notifDelay"], // pour pointer l'erreur ici
+  .partial()
+  .superRefine((data, ctx) => {
+    if (
+      data.category === "DAILY" &&
+      (data.notifDelay === undefined || data.notifDelayUnit === undefined)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "notifDelay et notifDelayUnit sont requis pour la catégorie DAILY",
+        path: ["notifDelay"],
+      });
     }
-  );
+  });
 
 // Fonction utilitaire pour ajouter les headers CORS
 function withCors(response: NextResponse) {
@@ -73,7 +76,7 @@ export async function PUT(
     if (isNaN(taskId)) return withCors(errorResponse("ID invalide", 400));
 
     const body = await request.json();
-    const updateData = updateTaskSchema.parse(body);
+    const updateData = updateTaskSchema.parse(body); // ✅ plus de .partial()
 
     const existingTask = await prisma.task.findFirst({
       where: { id: taskId, userId: +userPayload.userId },
@@ -83,37 +86,45 @@ export async function PUT(
       return withCors(errorResponse("Tâche non trouvée", 404));
     }
 
-    // Exclure dueDate de updateData
-    const { dueDate, ...otherData } = updateData;
+    const data: any = {};
+
+    // Copie des champs simples
+    for (const key of Object.keys(updateData) as (keyof typeof updateData)[]) {
+      if (
+        !["dailyStartTime", "dailyEndTime", "dateWishCompleted"].includes(key)
+      ) {
+        data[key] = updateData[key];
+      }
+    }
+
+    // Dates spécifiques
+    if ("dailyStartTime" in updateData) {
+      data.dailyStartTime =
+        typeof updateData.dailyStartTime === "string" &&
+        updateData.dailyStartTime !== ""
+          ? new Date(updateData.dailyStartTime)
+          : null;
+    }
+
+    if ("dailyEndTime" in updateData) {
+      data.dailyEndTime =
+        typeof updateData.dailyEndTime === "string" &&
+        updateData.dailyEndTime !== ""
+          ? new Date(updateData.dailyEndTime)
+          : null;
+    }
+
+    if ("dateWishCompleted" in updateData) {
+      data.dateWishCompleted =
+        typeof updateData.dateWishCompleted === "string" &&
+        updateData.dateWishCompleted !== ""
+          ? new Date(updateData.dateWishCompleted)
+          : null;
+    }
 
     const task = await prisma.task.update({
       where: { id: taskId },
-      data: {
-        ...otherData,
-        dailyStartTime:
-          typeof otherData.dailyStartTime === "string" &&
-          otherData.dailyStartTime !== ""
-            ? new Date(otherData.dailyStartTime)
-            : null,
-
-        dailyEndTime:
-          typeof otherData.dailyEndTime === "string" &&
-          otherData.dailyEndTime !== ""
-            ? new Date(otherData.dailyEndTime)
-            : null,
-
-        dateWishCompleted:
-          typeof otherData.dateWishCompleted === "string" &&
-          otherData.dateWishCompleted !== ""
-            ? new Date(otherData.dateWishCompleted)
-            : null,
-
-        weeklyDays: otherData.weeklyDays ?? undefined,
-        monthlyWeeks: otherData.monthlyWeeks ?? undefined,
-        yearlyMonths: otherData.yearlyMonths ?? undefined,
-        notifDelay: otherData.notifDelay ?? null,
-        notifDelayUnit: otherData.notifDelayUnit ?? null,
-      },
+      data,
     });
 
     return withCors(successResponse(task, "Tâche mise à jour avec succès"));

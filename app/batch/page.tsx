@@ -302,10 +302,13 @@ export default function AddDailyTasksPage() {
             <div className="flex justify-between items-center h-16">
               <div className="flex items-center space-x-4">
                 <div className="flex items-center space-x-2">
-                  <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                    <Clock className="w-5 h-5 text-white" />
+                  <div className="inline-flex items-center justify-center w-[20%] h-[20%] ">
+                    <img
+                      src="/logo/logo.png"
+                      alt="Logo"
+                      className="w-full h-full object-contain"
+                    />
                   </div>
-                  <h1 className="text-xl font-bold text-gray-900">TaskFlow</h1>
                 </div>
               </div>
 

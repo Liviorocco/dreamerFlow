@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/select";
 
 const daysOfWeek = [
+  "Tous",
   "Lundi",
   "Mardi",
   "Mercredi",
@@ -57,11 +58,11 @@ export default function Dashboard() {
   const { user, logout, loading: authLoading } = useAuth();
 
   const todayIndex = new Date().getDay();
-  const adjustedIndex = todayIndex === 0 ? 6 : todayIndex - 1;
+  const adjustedIndex = todayIndex === 0 ? 7 : todayIndex;
   const todayLabel = daysOfWeek[adjustedIndex];
 
   // État pour la valeur sélectionnée
-  const [selectedDay, setSelectedDay] = useState(todayLabel);
+  const [selectedDay, setSelectedDay] = useState("Tous");
 
   useTaskNotifications(
     user && user.id !== undefined && user.id !== null ? +user.id : undefined,
@@ -199,13 +200,17 @@ export default function Dashboard() {
       return tasks;
     }
 
+    if (selectedDay === "Tous") {
+      return tasks; // pas de filtre
+    }
+
     if (selectedDay === todayLabel) {
       return tasks.filter(
         (task) => !task.dayName || task.dayName === todayLabel
       );
-    } else {
-      return tasks.filter((task) => task.dayName === selectedDay);
     }
+
+    return tasks.filter((task) => task.dayName === selectedDay);
   }, [tasks, selectedDay, todayLabel, activeTab]);
 
   const handleCreateTask = async (taskData: any) => {
@@ -400,10 +405,13 @@ export default function Dashboard() {
             <div className="flex justify-between items-center h-16">
               <div className="flex items-center space-x-4">
                 <div className="flex items-center space-x-2">
-                  <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                    <Clock className="w-5 h-5 text-white" />
+                  <div className="inline-flex items-center justify-center w-[20%] h-[20%] ">
+                    <img
+                      src="/logo/logo.png"
+                      alt="Logo"
+                      className="w-full h-full object-contain"
+                    />
                   </div>
-                  <h1 className="text-xl font-bold text-gray-900">TaskFlow</h1>
                 </div>
               </div>
 
