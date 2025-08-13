@@ -118,12 +118,15 @@ export default function AuthPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex items-center justify-center p-4">
       <Card className="w-full max-w-md shadow-2xl border-0">
         <CardHeader className="space-y-1 text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-blue-100 rounded-full mb-4 mx-auto">
-            <CheckCircle className="w-6 h-6 text-blue-600" />
+          <div className="flex justify-center">
+            <div className="inline-flex items-center justify-center w-[60%] h-[60%] mb-6">
+              <img
+                src="/logo/logo.png"
+                alt="Logo"
+                className="w-full h-full object-contain"
+              />
+            </div>
           </div>
-          <CardTitle className="text-2xl font-bold text-gray-900">
-            TaskFlow
-          </CardTitle>
           <CardDescription className="text-gray-600">
             Connectez-vous à votre compte ou créez-en un nouveau
           </CardDescription>

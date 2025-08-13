@@ -43,12 +43,13 @@ export default function Home() {
         <div className="container mx-auto px-4 py-16">
           {/* Hero Section */}
           <div className="text-center mb-16">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-6">
-              <CheckCircle className="w-8 h-8 text-blue-600" />
+            <div className="inline-flex items-center justify-center w-[30%] h-[30%] mb-6">
+              <img
+                src="/logo/logo.png"
+                alt="Logo"
+                className="w-full h-full object-contain"
+              />
             </div>
-            <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
-              TaskFlow
-            </h1>
             <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
               Organisez votre vie avec style. Gérez vos tâches quotidiennes,
               hebdomadaires, mensuelles et vos projets à long terme dans une
