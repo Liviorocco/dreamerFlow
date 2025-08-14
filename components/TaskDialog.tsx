@@ -35,6 +35,7 @@ import {
 } from "@/constants/yearlymonthoption";
 import { PRIORITY_OPTIONS } from "@/constants/priorityOptions";
 import { formatTime } from "@/helpers/formatDate";
+import { log } from "console";
 
 // ⚠️ On stocke UN SEUL nombre pour weekly/monthly/yearly (compat backend gérée au submit)
 const taskSchema = z.object({
@@ -470,7 +471,7 @@ export function TaskDialog({
                     }
                   />
 
-                  {watch("sendNotif") && (
+                  {watch("sendNotif") && category === "DAILY" && (
                     <div className="flex items-center space-x-2">
                       <Input
                         type="number"
