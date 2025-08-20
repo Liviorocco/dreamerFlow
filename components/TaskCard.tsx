@@ -27,6 +27,7 @@ import {
   getWeeklyDaysLabel,
   getYearlyMonthsLabel,
 } from "@/constants/renderConstant";
+import { isSameDay, isYesterday, startOfDay, subDays } from "date-fns";
 
 interface TaskCardProps {
   task: Task;
@@ -34,6 +35,7 @@ interface TaskCardProps {
   onDelete: (id: string) => void;
   onToggleComplete: (id: string, completed: boolean) => void;
   highlighted?: boolean;
+  activeTab?: string;
 }
 
 export function TaskCard({
@@ -42,6 +44,7 @@ export function TaskCard({
   onDelete,
   onToggleComplete,
   highlighted,
+  activeTab,
 }: TaskCardProps) {
   const [isCompleting, setIsCompleting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -50,10 +53,8 @@ export function TaskCard({
     boolean | null
   >(null);
 
-  console.log("task", task);
-
   const handleToggleComplete = async (checked: boolean) => {
-    if (task.category === "WISH" && !task.completed && checked) {
+    if (task.category !== "DAILY" && !task.completed && checked) {
       setPendingCompleteChecked(checked);
       setShowWishCompleteDialog(true);
       return;
@@ -80,6 +81,25 @@ export function TaskCard({
     setIsDeleting(true);
     await onDelete(task.id);
     setIsDeleting(false);
+  };
+
+  const isYesterday = (date: any) =>
+    isSameDay(startOfDay(date), startOfDay(subDays(new Date(), 1)));
+
+  const shouldDisable = () => {
+    if (isCompleting) return true;
+
+    if (activeTab === "COMPLETED") {
+      if (task.category !== "DAILY") return true;
+
+      // Ici, category === "DAILY"
+      const dailyDate = new Date(task.dailyStartTime as any);
+      if (isYesterday(dailyDate)) return true;
+
+      return false;
+    }
+
+    return false;
   };
 
   return (
@@ -114,7 +134,7 @@ export function TaskCard({
               <Checkbox
                 checked={task.completed}
                 onCheckedChange={handleToggleComplete}
-                disabled={isCompleting}
+                disabled={shouldDisable()}
                 className="mt-1 mr-0 sm:mt-7 sm:mr-4"
               />
               <div className="flex-1 min-w-0">
@@ -162,14 +182,16 @@ export function TaskCard({
             </div>
 
             <div className="flex items-center space-x-1 ml-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onEdit(task)}
-                className="h-8 w-8 p-0 hover:bg-blue-50 hover:text-blue-600"
-              >
-                <Edit className="h-4 w-4" />
-              </Button>
+              {activeTab !== "COMPLETED" && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onEdit(task)}
+                  className="h-8 w-8 p-0 hover:bg-blue-50 hover:text-blue-600"
+                >
+                  <Edit className="h-4 w-4" />
+                </Button>
+              )}
 
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -209,10 +231,12 @@ export function TaskCard({
                     <AlertDialogTitle>
                       Confirmer l’accomplissement
                     </AlertDialogTitle>
-                    <AlertDialogDescription>
-                      🎉 Félicitations ! Voulez-vous marquer ce souhait comme
-                      accompli ? Cette action est irréversible.
-                    </AlertDialogDescription>
+                    {task.category === "WISH" && (
+                      <AlertDialogDescription className="text-sm text-gray-500">
+                        Vous êtes sur le point de marquer ce souhait comme
+                        accompli. Cette action est irréversible.
+                      </AlertDialogDescription>
+                    )}
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel
