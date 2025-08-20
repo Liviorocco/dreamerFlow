@@ -77,9 +77,17 @@ class ApiClient {
   }
 
   // Task methods
-  async getTasks(category?: string) {
-    const params = category ? `?category=${category}` : "";
-    return this.request<Task[]>(`/tasks${params}`);
+  async getTasks(params?: Record<string, any>) {
+    const query = params
+      ? "?" +
+        Object.entries(params)
+          .map(
+            ([key, value]) =>
+              `${encodeURIComponent(key)}=${encodeURIComponent(value)}`
+          )
+          .join("&")
+      : "";
+    return this.request<Task[]>(`/tasks${query}`);
   }
 
   async createTask(taskData: CreateTaskData) {

@@ -57,10 +57,23 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
+    const completedParam = searchParams.get("completed");
 
     const whereClause: any = {
       userId: Number(userPayload.userId),
     };
+
+    // ✅ Par défaut, completed = false si non précisé
+    if (completedParam !== null) {
+      if (completedParam.toLowerCase() === "true") {
+        whereClause.completed = true;
+      } else if (completedParam.toLowerCase() === "false") {
+        whereClause.completed = false;
+      }
+      // Valeur invalide => aucun filtre appliqué
+    } else {
+      whereClause.completed = false;
+    }
 
     if (
       category &&
@@ -85,14 +98,11 @@ export async function GET(request: NextRequest) {
       orderBy: Array.isArray(orderBy) ? orderBy : [orderBy],
     });
 
-    // Post-tri pour DAILY : déplacer les tasks sans dailyStartTime à la fin
+    // Post-tri DAILY
     if (category === "DAILY") {
       tasks = tasks.sort((a, b) => {
-        // Si a.dailyStartTime est null, il doit aller après b
         if (!a.dailyStartTime && b.dailyStartTime) return 1;
-        // Si b.dailyStartTime est null, a doit rester avant
         if (a.dailyStartTime && !b.dailyStartTime) return -1;
-        // Sinon tri par date (timestamp)
         if (a.dailyStartTime && b.dailyStartTime) {
           return (
             new Date(a.dailyStartTime).getTime() -
@@ -102,8 +112,6 @@ export async function GET(request: NextRequest) {
         return 0;
       });
     }
-
-    // ... le reste de ton tri pour WEEKLY, MONTHLY, YEARLY comme avant
 
     const getMinJsonNumber = (
       field: unknown,
@@ -117,28 +125,25 @@ export async function GET(request: NextRequest) {
     const normalizeDay = (d: number) => (d === 0 ? 7 : d);
 
     if (category === "WEEKLY") {
-      tasks.sort((a, b) => {
-        return (
+      tasks.sort(
+        (a, b) =>
           getMinJsonNumber(a.weeklyDays, normalizeDay) -
           getMinJsonNumber(b.weeklyDays, normalizeDay)
-        );
-      });
+      );
     }
 
     if (category === "MONTHLY") {
-      tasks.sort((a, b) => {
-        return (
+      tasks.sort(
+        (a, b) =>
           getMinJsonNumber(a.monthlyWeeks) - getMinJsonNumber(b.monthlyWeeks)
-        );
-      });
+      );
     }
 
     if (category === "YEARLY") {
-      tasks.sort((a, b) => {
-        return (
+      tasks.sort(
+        (a, b) =>
           getMinJsonNumber(a.yearlyMonths) - getMinJsonNumber(b.yearlyMonths)
-        );
-      });
+      );
     }
 
     return withCors(successResponse(tasks));

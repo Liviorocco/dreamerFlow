@@ -27,6 +27,7 @@ import {
   Star,
   User,
   Bell,
+  Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import { showCustomToast } from "@/components/ui/custom-toast";
@@ -86,6 +87,7 @@ export default function Dashboard() {
   const [highlightedTaskId, setHighlightedTaskId] = useState<number | null>(
     null
   );
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [showConfetti, setShowConfetti] = useState(false);
   const notifMenuRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -116,6 +118,12 @@ export default function Dashboard() {
       color: "text-orange-600",
     },
     { value: "WISH", label: "Souhaits", icon: Star, color: "text-yellow-600" },
+    {
+      value: "COMPLETED",
+      label: "Accomplis",
+      icon: Check,
+      color: "text-green-700",
+    },
   ];
 
   useEffect(() => {
@@ -146,7 +154,10 @@ export default function Dashboard() {
   }, [user, authLoading, router]);
 
   useEffect(() => {
-    loadTasks(activeTab);
+    const params =
+      activeTab === "COMPLETED" ? { completed: true } : { category: activeTab };
+
+    loadTasks(params);
   }, [activeTab]);
 
   useEffect(() => {
@@ -154,6 +165,12 @@ export default function Dashboard() {
       loadNotifications(+user.id);
     }
   }, [user && user.id, newNotif]);
+
+  useEffect(() => {
+    if (activeTab !== "COMPLETED") {
+      setSelectedCategory("");
+    }
+  }, [activeTab]);
 
   type NotificationsResponse = {
     unreadCount: number;
@@ -174,22 +191,34 @@ export default function Dashboard() {
     }
   };
 
-  const loadTasks = async (params?: any, withLoading: boolean = true) => {
+  const loadTasks = async (
+    categoryOrParams?: string | Record<string, any>,
+    withLoading: boolean = true
+  ) => {
     try {
       if (withLoading) setIsLoading(true);
+
+      let params: Record<string, any> | undefined;
+
+      if (typeof categoryOrParams === "string") {
+        params = { category: categoryOrParams };
+      } else {
+        params = categoryOrParams;
+      }
+
       const response = await apiClient.getTasks(params);
       if (response.success && response.data) {
         setTasks(response.data);
         setCompletedTasks(response.data.filter((task) => task.completed));
-        if (withLoading) setIsLoading(false);
       }
     } catch (error) {
       console.error("Error loading tasks:", error);
       toast.error("Erreur lors du chargement des tâches");
-      if (withLoading) setIsLoading(false);
     } finally {
-      if (withLoading) setLoading(false);
-      if (withLoading) setIsLoading(false);
+      if (withLoading) {
+        setLoading(false);
+        setIsLoading(false);
+      }
     }
   };
 
@@ -289,14 +318,15 @@ export default function Dashboard() {
 
       const response = await apiClient.updateTask(id, updateData);
 
-      console.log("task", task.category);
-
       if (response.success && response.data) {
         setTasks((prev) =>
           prev.map((task) => (task.id === id ? response.data! : task))
         );
-
-        loadTasks(activeTab, false);
+        if (activeTab === "COMPLETED") {
+          loadTasks({ category: activeTab, completed: true });
+        } else {
+          loadTasks(activeTab, true);
+        }
 
         if (task.category !== "WISH") {
           showCustomToast({
@@ -330,7 +360,7 @@ export default function Dashboard() {
           message: "Tâche supprimée avec succès!",
           type: "success",
         });
-        loadTasks(activeTab, false);
+        // loadTasks(activeTab, false);
       } else {
         showCustomToast({
           message:
@@ -379,6 +409,12 @@ export default function Dashboard() {
         loadNotifications(+user.id);
       }
     }
+  };
+
+  const handleCategoryChange = (value: string) => {
+    setSelectedCategory(value);
+    // Appel direct avec completed=true
+    loadTasks({ category: value, completed: true });
   };
 
   if (authLoading || loading) {
@@ -523,7 +559,7 @@ export default function Dashboard() {
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6 gap-4">
               {/* Tabs en slider horizontal sur mobile */}
               <div className="w-full overflow-x-auto">
-                <TabsList className="flex lg:grid lg:w-auto lg:grid-cols-5 gap-1 min-w-max">
+                <TabsList className="flex lg:grid lg:w-auto lg:grid-cols-6 gap-1 min-w-max">
                   {tabsConfig.map((tab) => {
                     const Icon = tab.icon;
                     return (
@@ -576,6 +612,28 @@ export default function Dashboard() {
               </div>
             )}
 
+            {activeTab === "COMPLETED" && (
+              <div className="mb-4 w-full sm:w-64">
+                <Select
+                  value={selectedCategory}
+                  onValueChange={handleCategoryChange}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Choisir une catégorie" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {tabsConfig
+                      .filter((tab) => tab.value !== "COMPLETED")
+                      .map((tab) => (
+                        <SelectItem key={tab.value} value={tab.value}>
+                          {tab.label}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
             {tabsConfig.map((tab) => (
               <TabsContent key={tab.value} value={tab.value} className="mt-6">
                 <div className="">
@@ -588,6 +646,8 @@ export default function Dashboard() {
                         <h3 className="text-lg font-semibold text-gray-900 mb-2">
                           {tab.value === "WISH"
                             ? "Aucun souhait pour le moment."
+                            : tab.value === "COMPLETED"
+                            ? "Rien d'accompli pour le moment."
                             : `Aucune tâche ${tab.label.toLowerCase()}`}
                         </h3>
                       </CardContent>
@@ -612,6 +672,7 @@ export default function Dashboard() {
                             handleCompleteTask(id, completed, task)
                           }
                           highlighted={highlightedTaskId === Number(task.id)}
+                          activeTab={activeTab}
                         />
                       ))}
                     </div>
@@ -620,12 +681,13 @@ export default function Dashboard() {
               </TabsContent>
             ))}
           </Tabs>
-
-          <ProgressBar
-            total={tasks?.length || 0}
-            completed={completedTasks?.length || 0}
-            activeTab={activeTab}
-          />
+          {activeTab !== "COMPLETED" && (
+            <ProgressBar
+              total={tasks?.length || 0}
+              completed={completedTasks?.length || 0}
+              activeTab={activeTab}
+            />
+          )}
         </main>
 
         <TaskDialog
