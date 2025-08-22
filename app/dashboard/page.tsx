@@ -98,32 +98,48 @@ export default function Dashboard() {
       label: "Journalier",
       icon: Clock,
       color: "text-blue-600",
+      optionLabel: "Journalier",
     },
     {
       value: "WEEKLY",
       label: "Hebdomadaire",
       icon: Calendar,
       color: "text-green-600",
+      optionLabel: "Hebdomadaire",
     },
     {
       value: "MONTHLY",
       label: "Mensuel",
       icon: CalendarDays,
       color: "text-purple-600",
+      optionLabel: "Mensuel",
     },
     {
       value: "YEARLY",
       label: "Annuel",
       icon: CalendarRange,
       color: "text-orange-600",
+      optionLabel: "Annuel",
     },
-    { value: "WISH", label: "Souhaits", icon: Star, color: "text-yellow-600" },
+    {
+      value: "WISH",
+      label: "Souhaits",
+      icon: Star,
+      color: "text-yellow-600",
+      optionLabel: "Souhaits",
+    },
     {
       value: "COMPLETED",
       label: "Accomplis",
       icon: Check,
       color: "text-green-700",
+      optionLabel: "Tous",
     },
+  ];
+
+  const completedOptions = [
+    tabsConfig.find((tab) => tab.value === "COMPLETED")!,
+    ...tabsConfig.filter((tab) => tab.value !== "COMPLETED"),
   ];
 
   useEffect(() => {
@@ -323,7 +339,7 @@ export default function Dashboard() {
           prev.map((task) => (task.id === id ? response.data! : task))
         );
         if (activeTab === "COMPLETED") {
-          loadTasks({ category: activeTab, completed: true });
+          loadTasks({ category: selectedCategory, completed: true });
         } else {
           loadTasks(activeTab, true);
         }
@@ -622,13 +638,11 @@ export default function Dashboard() {
                     <SelectValue placeholder="Choisir une catégorie" />
                   </SelectTrigger>
                   <SelectContent>
-                    {tabsConfig
-                      .filter((tab) => tab.value !== "COMPLETED")
-                      .map((tab) => (
-                        <SelectItem key={tab.value} value={tab.value}>
-                          {tab.label}
-                        </SelectItem>
-                      ))}
+                    {completedOptions.map((tab) => (
+                      <SelectItem key={tab.value} value={tab.value}>
+                        {tab.optionLabel}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
